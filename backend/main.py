@@ -189,9 +189,7 @@ def create_app(kb=None, generator=None, api_tokens=None, image_generator=None, t
                 raise HTTPException(400, "文件是空的")
             # Word/text uploads are laid out into a PDF first, so the parsing,
             # page numbering, citation and viewer paths stay identical.
-            return run(
-                lambda: app.state.kb.ingest(owner, name, convert_to_pdf(name, data))
-            )
+            return run(lambda: app.state.kb.ingest(owner, name, convert_to_pdf(name, data)))
         finally:
             file.file.close()
 

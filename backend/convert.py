@@ -51,8 +51,12 @@ _BREAKABLE = " \u3000"
 
 _FONT_CANDIDATES = (
     os.environ.get("PAPERTRAIL_PDF_FONT", ""),
-    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                 "assets", "fonts", "NotoSansSC-Regular.ttf"),
+    os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "assets",
+        "fonts",
+        "NotoSansSC-Regular.ttf",
+    ),
     "C:/Windows/Fonts/simhei.ttf",
     "C:/Windows/Fonts/Deng.ttf",
     "C:/Windows/Fonts/simsun.ttc",
@@ -111,7 +115,7 @@ def load_font():
             continue
         # A face without CJK glyphs would silently lose Chinese text.
         try:
-            if font.text_length("中文", 10.0) < 19.0:
+            if not font.has_glyph(ord("中")) or font.text_length("中文", 10.0) < 19.0:
                 continue
         except Exception:
             continue

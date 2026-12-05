@@ -271,9 +271,7 @@ def register_research(app, current_owner, run):
             # Word/text are laid out into a PDF here so the async upload task,
             # page numbering and the viewer keep working unchanged.
             payload = run(lambda: convert_to_pdf(name, data))
-            return run(
-                lambda: app.state.tasks.submit_upload(owner, str(request_id), name, payload)
-            )
+            return run(lambda: app.state.tasks.submit_upload(owner, str(request_id), name, payload))
         finally:
             file.file.close()
 
