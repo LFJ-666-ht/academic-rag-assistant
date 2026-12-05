@@ -43,3 +43,8 @@ model_cache/
 /papertrail-*-update-*.zip
 /PaperTrail-backups/
 /papertrail-update-backups/
+# Local secrets and scratch directories must never be committed
+.ssh-tmp/
+.ssh/
+verify-tmp/
+jieba.cache

@@ -2,12 +2,15 @@
 
 import asyncio
 import json
+from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
+
+from backend.convert import SUPPORTED_SUFFIXES, convert_to_pdf, display_name
 
 
 class NoteRequest(BaseModel):
@@ -256,14 +259,20 @@ def register_research(app, current_owner, run):
     @app.post("/api/uploads", status_code=202)
     def upload(owner: Owner, request_id: UUID = Form(...), file: UploadFile = File(...)):
         try:
-            if not (file.filename or "").lower().endswith(".pdf"):
-                raise HTTPException(415, "只支持 PDF 文件")
+            name = display_name(file.filename)
+            if Path(name).suffix.lower() not in SUPPORTED_SUFFIXES:
+                raise HTTPException(415, "支持 PDF、Word（.docx）和纯文本（.txt/.md）")
             limit = app.state.kb.settings.max_upload_mb * 1024 * 1024
             data = file.file.read(limit + 1)
             if len(data) > limit:
                 raise HTTPException(413, "文件超过上传大小限制")
+            if not data:
+                raise HTTPException(400, "文件是空的")
+            # Word/text are laid out into a PDF here so the async upload task,
+            # page numbering and the viewer keep working unchanged.
+            payload = run(lambda: convert_to_pdf(name, data))
             return run(
-                lambda: app.state.tasks.submit_upload(owner, str(request_id), file.filename, data)
+                lambda: app.state.tasks.submit_upload(owner, str(request_id), name, payload)
             )
         finally:
             file.file.close()

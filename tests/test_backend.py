@@ -157,11 +157,20 @@ def test_upload_size_and_extension(kb):
     app = create_app(kb, api_tokens={"a" * 20: "alice"})
     with TestClient(app) as client:
         headers = {"X-API-Key": "a" * 20}
+        # Legacy .doc is still refused; .txt/.md/.docx are converted instead.
         assert (
             client.post(
-                "/api/documents", headers=headers, files={"file": ("x.txt", b"hello")}
+                "/api/documents", headers=headers, files={"file": ("x.doc", b"hello")}
             ).status_code
             == 415
+        )
+        assert (
+            client.post(
+                "/api/documents",
+                headers=headers,
+                files={"file": ("x.txt", "纯文本正文".encode())},
+            ).status_code
+            == 200
         )
         assert (
             client.post(

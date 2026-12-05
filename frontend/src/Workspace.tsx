@@ -48,6 +48,11 @@ import UploadHistory from "./UploadHistory";
 import "./research.css";
 
 const PdfViewer = lazy(() => import("./PdfViewer"));
+
+// Mirrors backend/convert.py SUPPORTED_SUFFIXES; Word and text are laid out
+// into a PDF by the backend before indexing.
+const UPLOAD_SUFFIXES = [".pdf", ".docx", ".txt", ".md", ".markdown"];
+const UPLOAD_HINT = "支持 PDF / Word(.docx) / TXT / MD";
 let nextUiId = 0;
 // These IDs identify page-local rows only; document UUIDs come from the backend.
 const uiId = () => `ui-${++nextUiId}`;
@@ -213,8 +218,9 @@ export function Workspace({
       for (let i = 0; i < files.length && alive.current; i++) {
         const file = files[i];
         const id = items[i].id;
-        if (!file.name.toLowerCase().endsWith(".pdf")) {
-          change(id, "error", "仅支持 PDF 文件");
+        const name = file.name.toLowerCase();
+        if (!UPLOAD_SUFFIXES.some((suffix) => name.endsWith(suffix))) {
+          change(id, "error", UPLOAD_HINT);
           continue;
         }
         if (file.size > 30 * 1024 * 1024) {
@@ -478,16 +484,16 @@ export function Workspace({
               <Upload size={21} />
             )}
             <strong>{uploading ? "正在处理论文" : "上传论文"}</strong>
-            <span>拖入或选择 PDF，支持多篇</span>
+            <span>拖入或选择 PDF / Word / TXT，支持多篇</span>
             <small>单篇不超过 30 MiB</small>
           </button>
           <input
             ref={fileInput}
             type="file"
-            accept=".pdf,application/pdf"
+            accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
             multiple
             hidden
-            aria-label="选择 PDF 文件"
+            aria-label="选择论文文件"
             onChange={(e) => {
               void upload(Array.from(e.target.files ?? []));
               e.target.value = "";

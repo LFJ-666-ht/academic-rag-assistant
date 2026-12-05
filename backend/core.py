@@ -41,6 +41,11 @@ class Settings:
     context_neighbors: int = 1
     context_chars: int = 1800
     rerank_min_score: float | None = None
+    # 向量/词法召回宽度（融合前的候选池）
+    retrieval_pool: int = 40
+    # 送入 reranker 的候选数。CPU 上 rerank 耗时与候选数近似线性，
+    # 实测 40→13.2s、24→9.7s、12→4.6s，因此默认取 12。
+    rerank_candidates: int = 12
 
     def __post_init__(self):
         if not 0 <= self.chunk_overlap < self.chunk_size or self.chunk_tokens < 16:
@@ -53,6 +58,8 @@ class Settings:
             raise ValueError("Reranker 问题 token 预算必须给文段留出空间")
         if self.rerank_min_score is not None and not math.isfinite(self.rerank_min_score):
             raise ValueError("RERANK_MIN_SCORE 必须是有限数值或留空")
+        if not 1 <= self.rerank_candidates <= self.retrieval_pool <= 200:
+            raise ValueError("检索配置无效：需满足 1 <= RERANK_CANDIDATES <= RETRIEVAL_POOL <= 200")
 
     @classmethod
     def from_env(cls):
@@ -70,6 +77,8 @@ class Settings:
             rerank_min_score=float(os.environ["RERANK_MIN_SCORE"])
             if os.getenv("RERANK_MIN_SCORE", "").strip()
             else None,
+            retrieval_pool=int(os.getenv("RETRIEVAL_POOL", "40")),
+            rerank_candidates=int(os.getenv("RERANK_CANDIDATES", "12")),
         )
 
 
@@ -556,18 +565,19 @@ class KnowledgeBase:
         result = []
         for question, vector in zip(questions, query_vectors, strict=True):
             with self.lock:
+                pool = self.settings.retrieval_pool
                 hits = self.vectors.query_points(
                     self.collection,
                     query=vector,
                     query_filter=models.Filter(must=conditions),
-                    limit=40,
+                    limit=pool,
                 ).points
                 by_id = {
                     c["chunk_id"]: c for c in self._rows_by_ids(owner, [str(h.id) for h in hits])
                 }
                 semantic = [by_id[str(h.id)] for h in hits if str(h.id) in by_id]
-                keyword = lexical.search(self.db, owner, question, document_ids, 40)
-                candidates = rrf(semantic, keyword, limit=40)
+                keyword = lexical.search(self.db, owner, question, document_ids, pool)
+                candidates = rrf(semantic, keyword, limit=self.settings.rerank_candidates)
             if not candidates:
                 result.append([])
                 continue

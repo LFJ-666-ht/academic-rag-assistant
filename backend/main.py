@@ -4,6 +4,7 @@ import json
 import logging
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from backend.convert import SUPPORTED_SUFFIXES, convert_to_pdf, display_name
 from backend.core import KnowledgeBase, Settings
 from backend.generation import DeepSeek, GenerationError, answer_question, stream_question
 from backend.images import ImageBusy, ImageConflict, ImageService
@@ -176,13 +178,20 @@ def create_app(kb=None, generator=None, api_tokens=None, image_generator=None, t
     @app.post("/api/documents")
     def upload(owner: Owner, file: UploadFile = File(...)):
         try:
-            if not (file.filename or "").lower().endswith(".pdf"):
-                raise HTTPException(415, "只支持 PDF 文件")
+            name = display_name(file.filename)
+            if Path(name).suffix.lower() not in SUPPORTED_SUFFIXES:
+                raise HTTPException(415, "支持 PDF、Word（.docx）和纯文本（.txt/.md）")
             limit = app.state.kb.settings.max_upload_mb * 1024 * 1024
             data = file.file.read(limit + 1)
             if len(data) > limit:
                 raise HTTPException(413, "文件超过上传大小限制")
-            return run(lambda: app.state.kb.ingest(owner, file.filename, data))
+            if not data:
+                raise HTTPException(400, "文件是空的")
+            # Word/text uploads are laid out into a PDF first, so the parsing,
+            # page numbering, citation and viewer paths stay identical.
+            return run(
+                lambda: app.state.kb.ingest(owner, name, convert_to_pdf(name, data))
+            )
         finally:
             file.file.close()
 
