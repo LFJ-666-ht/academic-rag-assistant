@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Check, Download, ImagePlus, LoaderCircle, RefreshCw, Sparkles, X } from "lucide-react";
 import { ApiError, makeQuestion, RagApi } from "./api";
+import { requestId } from "./ids";
 import type { ImageConfig, ImageDraft, ImageJob, ImageSubmission, Paper } from "./types";
 import Modal from "./Modal";
 import "./image-studio.css";
@@ -147,7 +148,9 @@ export default function ImageStudio({ api: sessionApi, onClose, onUnauthorized, 
   async function generate() {
     if (sending) return;
     if (!attempt.current) attempt.current = {
-      request_id: crypto.randomUUID(), prompt: prompt.trim(), draft_id: draft?.draft_id ?? null,
+      // crypto.randomUUID is undefined on plain-HTTP origins; requestId() uses
+      // getRandomValues so the button also works on the demo server.
+      request_id: requestId(), prompt: prompt.trim(), draft_id: draft?.draft_id ?? null,
     };
     sessionApi.pendingImageSubmission = attempt.current;
     const submitted = attempt.current;

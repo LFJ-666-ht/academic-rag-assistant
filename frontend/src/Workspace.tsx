@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+﻿import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowRight,
@@ -33,6 +33,7 @@ import type { Answer, Evidence, Paper, Turn, ReadingProgress, ReadingStatus } fr
 import type { PdfTarget } from "./PdfViewer";
 import EvidencePanel from "./EvidencePanel";
 import AnswerText from "./AnswerText";
+import ErrorBoundary from "./ErrorBoundary";
 import Modal from "./Modal";
 import ReadingCard from "./ReadingCard";
 import { filterReading, readingLabels, readingOf } from "./reading";
@@ -41,13 +42,14 @@ import { messageOf } from "./workspace-shared";
 import type { Session } from "./workspace-shared";
 import { ResearchApi, requestId, turnsFromHistory } from "./research";
 import type { Conversation } from "./research";
-import NotesPanel from "./NotesPanel";
-import ResearchStudio from "./ResearchStudio";
-import ConversationHistory from "./ConversationHistory";
 import UploadHistory from "./UploadHistory";
 import "./research.css";
 
 const PdfViewer = lazy(() => import("./PdfViewer"));
+// Side panels are opened from the toolbar, so they load on first use.
+const NotesPanel = lazy(() => import("./NotesPanel"));
+const ResearchStudio = lazy(() => import("./ResearchStudio"));
+const ConversationHistory = lazy(() => import("./ConversationHistory"));
 
 // Mirrors backend/convert.py SUPPORTED_SUFFIXES; Word and text are laid out
 // into a PDF by the backend before indexing.
@@ -420,9 +422,21 @@ export function Workspace({
 
   return (
     <div className="workspace">
-      {api && historyOpen && <ConversationHistory api={api} onClose={() => setHistoryOpen(false)} onUnauthorized={onUnauthorized} onSelect={id => void loadConversation(id)} onDeleted={id => { if (conversation?.id === id) newConversation(); }} />}
-      {api && notebook && <NotesPanel api={api} papers={papers} initial={notebook.initial} onClose={() => setNotebook(null)} onUnauthorized={onUnauthorized} onOpen={target => { setNotebook(null); setPdfTarget(target); }} />}
-      {api && researchOpen && <ResearchStudio api={api} papers={papers} initialIds={selected.length ? selected : papers.length === 1 ? [papers[0].document_id] : []} onClose={() => setResearchOpen(false)} onUnauthorized={onUnauthorized} onOpen={e => { setResearchOpen(false); openPdf(e); }} />}
+      {api && historyOpen && (
+        <ErrorBoundary title="问答记录加载失败"><Suspense fallback={null}>
+          <ConversationHistory api={api} onClose={() => setHistoryOpen(false)} onUnauthorized={onUnauthorized} onSelect={id => void loadConversation(id)} onDeleted={id => { if (conversation?.id === id) newConversation(); }} />
+        </Suspense></ErrorBoundary>
+      )}
+      {api && notebook && (
+        <ErrorBoundary title="笔记面板加载失败"><Suspense fallback={null}>
+          <NotesPanel api={api} papers={papers} initial={notebook.initial} onClose={() => setNotebook(null)} onUnauthorized={onUnauthorized} onOpen={target => { setNotebook(null); setPdfTarget(target); }} />
+        </Suspense></ErrorBoundary>
+      )}
+      {api && researchOpen && (
+        <ErrorBoundary title="研究面板加载失败"><Suspense fallback={null}>
+          <ResearchStudio api={api} papers={papers} initialIds={selected.length ? selected : papers.length === 1 ? [papers[0].document_id] : []} onClose={() => setResearchOpen(false)} onUnauthorized={onUnauthorized} onOpen={e => { setResearchOpen(false); openPdf(e); }} />
+        </Suspense></ErrorBoundary>
+      )}
       {api && uploadsOpen && <UploadHistory api={api} onClose={() => { setUploadsOpen(false); void refresh(); }} onUnauthorized={onUnauthorized} />}
 
       {sideOpen && (

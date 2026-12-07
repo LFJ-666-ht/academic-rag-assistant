@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowRight, BookOpen, KeyRound, Library, LoaderCircle, LogOut, ShieldCheck, X, ImagePlus, Languages } from "lucide-react";
 import { RagApi } from "./api";
+import ErrorBoundary from "./ErrorBoundary";
 import Modal from "./Modal";
-import ImageStudio from "./ImageStudio";
-import TranslationStudio from "./TranslationStudio";
 import { Workspace } from "./Workspace";
 import { messageOf } from "./workspace-shared";
 import type { Session } from "./workspace-shared";
+
+// Opened on demand only, so they stay out of the first-load bundle.
+const ImageStudio = lazy(() => import("./ImageStudio"));
+const TranslationStudio = lazy(() => import("./TranslationStudio"));
 
 function Logo() {
   return (
@@ -130,16 +133,24 @@ export default function App() {
         onIllustrate={(instruction, documentIds) => setImageStudio({ instruction, documentIds })}
         onTranslate={(documentId, page = 1) => setTranslation({ documentId, page })}
       />
-      {translation && session && <TranslationStudio api={session.api}
-        initialDocumentId={translation.documentId} initialPage={translation.page}
-        onClose={() => setTranslation(null)}
-        onUnauthorized={() => logout("访问令牌已失效，请重新连接。")}
-      />}
-      {imageStudio && session && <ImageStudio api={session.api}
-        initialInstruction={imageStudio.instruction} initialDocumentIds={imageStudio.documentIds}
-        onClose={() => setImageStudio(null)}
-        onUnauthorized={() => logout("访问令牌已失效，请重新连接。")}
-      />}
+      {translation && session && (
+        <ErrorBoundary title="翻译面板加载失败"><Suspense fallback={null}>
+          <TranslationStudio api={session.api}
+            initialDocumentId={translation.documentId} initialPage={translation.page}
+            onClose={() => setTranslation(null)}
+            onUnauthorized={() => logout("访问令牌已失效，请重新连接。")}
+          />
+        </Suspense></ErrorBoundary>
+      )}
+      {imageStudio && session && (
+        <ErrorBoundary title="配图面板加载失败"><Suspense fallback={null}>
+          <ImageStudio api={session.api}
+            initialInstruction={imageStudio.instruction} initialDocumentIds={imageStudio.documentIds}
+            onClose={() => setImageStudio(null)}
+            onUnauthorized={() => logout("访问令牌已失效，请重新连接。")}
+          />
+        </Suspense></ErrorBoundary>
+      )}
       {showConnect && (
         <Modal
           className="connect-card"

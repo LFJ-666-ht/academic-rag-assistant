@@ -18,7 +18,9 @@ import { ApiError } from "./api";
 import type { ReadingProgress } from "./types";
 import { ReadingSaver } from "./reading";
 
-GlobalWorkerOptions.workerSrc = workerUrl;
+// The version query keeps browsers from reusing an older cached copy of the
+// worker (the server once served it with a non-script MIME type).
+GlobalWorkerOptions.workerSrc = `${workerUrl}?v=2`;
 
 export interface PdfTarget {
   id: string;

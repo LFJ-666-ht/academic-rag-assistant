@@ -10,6 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import httpx
@@ -33,6 +34,61 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def _flag(value, default=True):
+    text = (value or "").strip().lower()
+    if not text:
+        return default
+    return text not in {"0", "false", "no", "off"}
+
+
+def _error_detail(response):
+    """Pull the provider's own code/message out of a JSON error body.
+
+    Only the ``error`` object is read, so free-form text that might echo
+    credentials or internals never reaches the UI.
+    """
+    try:
+        payload = response.json()
+    except Exception:
+        return ""
+    error = payload.get("error") if isinstance(payload, dict) else None
+    if not isinstance(error, dict):
+        return ""
+    code = str(error.get("code") or "").strip()
+    message = str(error.get("message") or "").strip()
+    detail = ": ".join(part for part in (code, message) if part)
+    return detail[:300]
+
+
+def _image_payload(entry, allowed_hosts=()):
+    """Return image bytes; provider URLs are only fetched from an allowlist.
+
+    Fetching an arbitrary URL contained in a provider response would let a
+    compromised or misconfigured endpoint make this server request internal
+    addresses, so downloads require ``SEEDREAM_IMAGE_HOSTS`` to name the hosts.
+    """
+    if not isinstance(entry, dict):
+        raise ValueError("Unexpected image payload")
+    encoded = entry.get("b64_json")
+    if encoded:
+        return base64.b64decode(encoded, validate=True)
+    url = entry.get("url")
+    if not url:
+        raise ValueError("Missing image in provider response")
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    allowed = any(host == item or host.endswith("." + item) for item in allowed_hosts)
+    if parts.scheme != "https" or not allowed:
+        raise ValueError("Image url is not in SEEDREAM_IMAGE_HOSTS")
+    # A separate client: the generation client is streaming and must not be reused.
+    with httpx.Client(trust_env=False, timeout=httpx.Timeout(60, connect=10)) as download:
+        response = download.get(url, follow_redirects=False)
+        response.raise_for_status()
+        if len(response.content) > MAX_IMAGE:
+            raise ValueError("Invalid image size")
+        return response.content
+
+
 class Seedream:
     def __init__(self):
         self.key = os.getenv("SEEDREAM_API_KEY", "").strip()
@@ -42,6 +98,17 @@ class Seedream:
             .strip()
             .rstrip("/")
         )
+        # Newer Ark models reject some optional fields, and their accepted size
+        # vocabulary differs, so both are configurable without a code change.
+        self.size = os.getenv("SEEDREAM_SIZE", "2K").strip() or "2K"
+        self.watermark = _flag(os.getenv("SEEDREAM_WATERMARK", "1"))
+        self.extra_fields = _flag(os.getenv("SEEDREAM_EXTRA_FIELDS", "1"))
+        # Empty by default: url responses are rejected unless the CDN is named.
+        self.image_hosts = [
+            item.strip().lower()
+            for item in os.getenv("SEEDREAM_IMAGE_HOSTS", "").split(",")
+            if item.strip()
+        ]
 
     @property
     def enabled(self):
@@ -55,12 +122,13 @@ class Seedream:
         payload = {
             "model": self.model,
             "prompt": prompt,
-            "size": "2K",
-            "sequential_image_generation": "disabled",
-            "stream": False,
+            "size": self.size,
             "response_format": "b64_json",
-            "watermark": True,
+            "watermark": self.watermark,
         }
+        if self.extra_fields:
+            payload["sequential_image_generation"] = "disabled"
+            payload["stream"] = False
         try:
             # One request only: never retry a potentially billed generation automatically.
             started = time.monotonic()
@@ -86,7 +154,7 @@ class Seedream:
             data = json.loads(body)["data"]
             if not isinstance(data, list) or len(data) != 1:
                 raise ValueError("Expected one image")
-            raw = base64.b64decode(data[0]["b64_json"], validate=True)
+            raw = _image_payload(data[0], self.image_hosts)
             if not raw or len(raw) > MAX_IMAGE:
                 raise ValueError("Invalid image size")
             if raw.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -107,12 +175,12 @@ class Seedream:
                 404: "Seedream 模型或接口不存在，请核对模型 ID、服务地址和开通状态",
                 429: "Seedream 配额或调用频率受限，请检查平台额度与限流后再试",
             }
-            raise GenerationError(
-                messages.get(
-                    exc.response.status_code,
-                    "Seedream 调用失败，请检查平台调用记录、余额及提示词；系统没有自动重试",
-                )
-            ) from None
+            detail = _error_detail(exc.response)
+            base = messages.get(
+                exc.response.status_code,
+                "Seedream 调用失败，请检查平台调用记录、余额及提示词；系统没有自动重试",
+            )
+            raise GenerationError(f"{base}（平台返回：{detail}）" if detail else base) from None
         except httpx.TimeoutException:
             raise GenerationError(
                 "Seedream 等待超时，平台可能已受理；请先检查平台调用记录，再决定是否重新生成"

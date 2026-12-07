@@ -1,12 +1,9 @@
 import type { Answer, Evidence, Paper, Turn } from './types.ts';
 import { ApiError, RagApi } from './api.ts';
 
-export const requestId = () => {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128;
-  const hex = [...bytes].map(n => n.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-};
+// Re-exported for existing callers; the implementation lives in ids.ts.
+import { requestId } from './ids.ts';
+export { requestId };
 export type Note = { id: string; document_id: string; filename: string; page: number; kind: 'note' | 'bookmark'; text: string; quote: string; tags: string[]; revision: number; created_at: string; updated_at: string };
 export type SavedTurn = { id: string; question: string; status: string; answer: Answer | null; preview: string; error: string | null };
 export type Conversation = { id: string; title: string; document_ids: string[]; filenames: string[]; updated_at: string; missing_document_ids?: string[]; turns?: SavedTurn[] };

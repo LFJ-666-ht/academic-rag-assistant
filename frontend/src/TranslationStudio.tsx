@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Check, Copy, Download, FileText, Languages, LoaderCircle, Plus, RefreshCw, Square, X } from "lucide-react";
 import { ApiError, RagApi } from "./api";
@@ -6,20 +6,12 @@ import type { Paper, TranslationConfig, TranslationDetail, TranslationJob, Trans
 import GlossaryEditor from "./GlossaryEditor";
 import "./research.css";
 import Modal from "./Modal";
+import { requestId } from "./ids";
 import "./translation-studio.css";
 
 const active = (job?: TranslationJob | null) => job?.status === "queued" || job?.status === "running";
 const labels = { queued: "排队中", running: "翻译中", succeeded: "已完成", failed: "未完成", cancelled: "已停止" };
 const languageName = { zh: "简体中文", en: "英语" };
-
-// getRandomValues also works on HTTP demo sites where randomUUID may be unavailable.
-function requestId() {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 15) | 64;
-  bytes[8] = (bytes[8] & 63) | 128;
-  const hex = [...bytes].map((n) => n.toString(16).padStart(2, "0")).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
 
 export default function TranslationStudio({ api: sessionApi, initialDocumentId = "", initialPage = 1, onClose, onUnauthorized }: {
   api: RagApi; initialDocumentId?: string; initialPage?: number; onClose: () => void; onUnauthorized: () => void;
