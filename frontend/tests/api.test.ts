@@ -17,6 +17,26 @@ test("全部论文发 null；指定范围发送真实选择；空选择不发送
   );
 });
 
+test("推理档位：auto 省略字段，显式档位进入请求体", async (t) => {
+  const token = "test-only-access-token";
+  const bodies: unknown[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    bodies.push(JSON.parse(String(init.body)));
+    return Response.json({
+      answer: "测试",
+      citations: [],
+      evidence: [],
+      citation_status: "no_evidence",
+    });
+  });
+
+  await new RagApi(token).chat(makeQuestion("方法是什么？", 5, "all", []));
+  await new RagApi(token).chat(makeQuestion("方法是什么？", 5, "all", [], "deep"));
+
+  assert.equal((bodies[0] as Record<string, unknown>).depth, undefined);
+  assert.equal((bodies[1] as Record<string, unknown>).depth, "deep");
+});
+
 test("问答请求使用 X-API-Key，令牌不进入 URL 或 JSON", async (t) => {
   const token = "test-only-access-token";
   let calls = 0;

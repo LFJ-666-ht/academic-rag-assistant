@@ -60,10 +60,14 @@ export type ChatEvent =
   | { type: "done"; answer: Answer }
   | { type: "error"; message: string; status?: number };
 
+/** 推理档位：auto 由后端按问题复杂度选择。 */
+export type Depth = "auto" | "fast" | "balanced" | "deep";
+
 export interface Question {
   question: string;
   top_k: number;
   document_ids: string[] | null;
+  depth?: Depth;
 }
 
 export interface ImageConfig {

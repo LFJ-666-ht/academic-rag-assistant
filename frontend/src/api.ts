@@ -1,4 +1,4 @@
-import type { Answer, ChatEvent, ImageConfig, ImageDraft, ImageJob, ImageSubmission, Paper, Question } from "./types.ts";
+import type { Answer, ChatEvent, Depth, ImageConfig, ImageDraft, ImageJob, ImageSubmission, Paper, Question } from "./types.ts";
 import type { TranslationConfig, TranslationDetail, TranslationJob, TranslationSubmission } from "./types.ts";
 import type { ReadingProgress, ReadingUpdate } from "./types.ts";
 
@@ -287,6 +287,7 @@ export function makeQuestion(
   topK: number,
   scope: "all" | "selected",
   selected: string[],
+  depth: Depth = "auto",
 ): Question {
   if (!question.trim()) throw new ApiError("先写下你的问题。");
   if (question.trim().length > 2000)
@@ -299,5 +300,7 @@ export function makeQuestion(
     question: question.trim(),
     top_k: topK,
     document_ids: scope === "all" ? null : [...selected],
+    // auto 是后端的默认值，省略字段可让请求体保持最小。
+    ...(depth === "auto" ? {} : { depth }),
   };
 }

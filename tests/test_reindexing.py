@@ -123,7 +123,7 @@ def test_real_saved_notes_and_conversation_quotes_survive_rechunking(tmp_path):
     )
     conv = store.create_conversation("alice", [did])
     store.start_turn("alice", conv["id"], request_id, "detector", 5)
-    answer = answer_question(kb, lambda q, evidence: "回答 [1]", "alice", "detector")
+    answer = answer_question(kb, lambda q, evidence, _depth="auto": "回答 [1]", "alice", "detector")
     store.update_turn(request_id, answer=answer)
     snapshot = store.conversation("alice", conv["id"])
     store.close()

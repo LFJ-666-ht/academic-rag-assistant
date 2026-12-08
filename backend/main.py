@@ -39,6 +39,7 @@ class Question(BaseModel):
     top_k: int = Field(default=10, ge=1, le=30)
     document_ids: list[UUID] | None = Field(default=None, max_length=100)
     history: list[HistoryTurn] = Field(default_factory=list, max_length=4)
+    depth: Literal["auto", "fast", "balanced", "deep"] = "auto"
 
     @field_validator("question")
     @classmethod
@@ -308,6 +309,7 @@ def create_app(kb=None, generator=None, api_tokens=None, image_generator=None, t
                 body.top_k,
                 None if body.document_ids is None else [str(i) for i in body.document_ids],
                 history=[h.model_dump() for h in body.history],
+                depth=body.depth,
             )
         )
 
@@ -323,6 +325,7 @@ def create_app(kb=None, generator=None, api_tokens=None, image_generator=None, t
                     body.top_k,
                     None if body.document_ids is None else [str(i) for i in body.document_ids],
                     history=[h.model_dump() for h in body.history],
+                    depth=body.depth,
                 )
             except KeyError:
                 yield {"type": "error", "message": "资源不存在或无访问权限", "status": 404}

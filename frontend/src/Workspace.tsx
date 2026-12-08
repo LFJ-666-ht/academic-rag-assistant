@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowRight,
@@ -29,7 +29,7 @@ import {
   Languages,
 } from "lucide-react";
 import { ApiError, emptyPages, makeQuestion } from "./api";
-import type { Answer, Evidence, Paper, Turn, ReadingProgress, ReadingStatus } from "./types";
+import type { Answer, Depth, Evidence, Paper, Turn, ReadingProgress, ReadingStatus } from "./types";
 import type { PdfTarget } from "./PdfViewer";
 import EvidencePanel from "./EvidencePanel";
 import AnswerText from "./AnswerText";
@@ -116,6 +116,7 @@ export function Workspace({
   const [selected, setSelected] = useState<string[]>([]);
   const [question, setQuestion] = useState("");
   const [topK, setTopK] = useState(10);
+  const [depth, setDepth] = useState<Depth>("auto");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [activeTurn, setActiveTurn] = useState("");
   const [activeEvidence, setActiveEvidence] = useState<number | null>(null);
@@ -293,7 +294,7 @@ export function Workspace({
     }
     let body;
     try {
-      body = makeQuestion(question, topK, scope, selected);
+      body = makeQuestion(question, topK, scope, selected, depth);
     } catch (e) {
       report(e);
       return;
@@ -944,6 +945,21 @@ export function Workspace({
                       {n}
                     </option>
                   ))}
+                </select>
+              </label>
+              <label>
+                推理{" "}
+                <select
+                  aria-label="推理档位"
+                  value={depth}
+                  disabled={busy}
+                  onChange={(e) => setDepth(e.target.value as Depth)}
+                  title="自动按问题复杂度选择；快速档 1–3 秒，深入档用于跨文献对比"
+                >
+                  <option value="auto">自动</option>
+                  <option value="fast">快速</option>
+                  <option value="balanced">标准</option>
+                  <option value="deep">深入</option>
                 </select>
               </label>
             </div>

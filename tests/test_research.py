@@ -40,14 +40,14 @@ class Provider:
     def __init__(self):
         self.chats, self.cards, self.translations, self.contexts = [], [], [], []
 
-    def stream(self, question, evidence):
+    def stream(self, question, evidence, depth="auto"):
         self.chats.append((question, evidence))
         yield {"type": "delta", "text": "测试回答 [1]"}
         yield {"type": "result", "text": GeneratedText("测试回答 [1]")}
 
-    def stream_context(self, question, evidence, history):
+    def stream_context(self, question, evidence, history, depth="auto"):
         self.contexts.append(history)
-        return self.stream(question, evidence)
+        return self.stream(question, evidence, depth)
 
     def research(self, evidence, fields):
         self.cards.append(evidence)
@@ -214,7 +214,7 @@ def test_chat_saved_replay_and_continuation(kb, research, tasks):
 
 def test_chat_failed_citation_preserves_unvalidated_draft(kb, research, tasks):
     class Invalid(Provider):
-        def stream(self, question, evidence):
+        def stream(self, question, evidence, depth="auto"):
             yield {"type": "delta", "text": "不可靠草稿 [999]"}
             yield {"type": "result", "text": GeneratedText("不可靠草稿 [999]")}
 

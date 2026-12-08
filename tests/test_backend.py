@@ -66,13 +66,15 @@ def test_citations_and_empty(kb):
 
     assert answer_question(kb, never, "alice", "UV")["citation_status"] == "no_evidence"
     kb.ingest("alice", "paper.pdf", pdf())
-    result = answer_question(kb, lambda q, e: "结论 [1]", "alice", "detector")
+    result = answer_question(kb, lambda q, e, _depth="auto": "结论 [1]", "alice", "detector")
     assert len(result["citations"]) == 1
     assert result["citations"][0]["quote"]
     with pytest.raises(GenerationError):
-        answer_question(kb, lambda q, e: "虚假引用 [999]", "alice", "detector")
+        answer_question(kb, lambda q, e, _depth="auto": "虚假引用 [999]", "alice", "detector")
     assert (
-        answer_question(kb, lambda q, e: "证据不足", "alice", "UV")["citation_status"]
+        answer_question(kb, lambda q, e, _depth="auto": "证据不足", "alice", "UV")[
+            "citation_status"
+        ]
         == "missing_citations"
     )
 
@@ -124,7 +126,9 @@ def test_bad_pdf_and_empty_pdf(kb):
 
 
 def test_api_contract_and_auth(kb):
-    app = create_app(kb, lambda q, e: "检测结果 [1]", {"a" * 20: "alice", "b" * 20: "bob"})
+    app = create_app(
+        kb, lambda q, e, _depth="auto": "检测结果 [1]", {"a" * 20: "alice", "b" * 20: "bob"}
+    )
     with TestClient(app) as client:
         a = {"X-API-Key": "a" * 20}
         b = {"X-API-Key": "b" * 20}

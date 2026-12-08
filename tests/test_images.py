@@ -205,7 +205,7 @@ def test_job_failure_is_terminal_and_not_retried(tmp_path):
 
 
 class FakeText:
-    def __call__(self, question, sources):
+    def __call__(self, question, sources, depth="auto"):
         return "回答 [1]"
 
     def image_prompt(self, instruction, sources):

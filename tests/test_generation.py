@@ -208,7 +208,7 @@ def test_stream_auth_validation_and_incomplete_answer(kb):
     kb.ingest("alice", "paper.pdf", pdf())
 
     class Text:
-        def stream(self, q, e):
+        def stream(self, q, e, depth="auto"):
             yield {"type": "delta", "text": "结论 [1]"}
             yield {"type": "result", "text": GeneratedText("结论 [1]", "length")}
 
