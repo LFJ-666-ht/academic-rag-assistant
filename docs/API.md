@@ -31,10 +31,12 @@
 搜索和问答请求：
 
 ```json
-{"question":"论文提出的方法及其局限是什么？","top_k":5,"document_ids":null}
+{"question":"论文提出的方法及其局限是什么？","top_k":5,"document_ids":null,"depth":"auto"}
 ```
 
 `document_ids: null` 或省略表示全部自己的论文；空数组表示不选任何论文；UUID 数组表示只搜所选文献。不存在或属于他人的 UUID 返回 404。
+
+`depth` 为推理档位，可选 `auto`（默认，按问题复杂度判断）、`fast`、`balanced`、`deep`。`fast` 关闭推理并把输出上限压到 4096，`deep` 使用最大推理强度与 32768 输出上限；翻译、阅读卡片与绘图描述固定关闭推理，不受该字段影响。未知取值返回 422。
 
 问答响应类型：
 
@@ -49,12 +51,19 @@ export interface Evidence {
   pdf_url: string; // 相对 API 地址，含 #page=N
 }
 export interface ChatResponse {
-  answer: string;
+  answer: string; // 手机号与身份证号已打码
   citations: Evidence[];
   evidence: Evidence[];
   citation_status: 'ids_valid' | 'missing_citations' | 'no_evidence';
+  safety?: {
+    flags: string[];   // instruction_override / prompt_exfiltration / pii_phone / pii_id / pii_email
+    masked: number;    // 正文中已打码的处数
+    note: string | null; // 给用户看的一句话说明，无标记时为 null
+  };
 }
 ```
+
+`safety` 只做标记与打码，不删除回答内容，也不改变 `citations`/`evidence` 中的原始片段；引用编号越界仍然整条拦截。前端仅在 `flags` 非空时展示一条提示。
 
 现有前端采用三栏：左侧论文列表与上传，中间问答，右侧原文证据；支持多选论文、删除确认、错误提示、等待状态。原文以普通文本渲染，Markdown 答案禁用原始 HTML。引用卡展示文件名、页码、原文，不把 rerank_score 当成概率或可信度。
 

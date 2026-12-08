@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 
 import httpx
 
+from backend import safety
 from backend.retrieval_query import retrieval_query
 
 
@@ -383,23 +384,26 @@ def sources_from_chunks(chunks):
     ]
 
 
-def format_answer(answer, evidence):
-    referenced = {int(x) for x in re.findall(r"\[(\d+)\]", answer)}
+def format_answer(answer, evidence, question=None):
+    text = str(answer)
+    referenced = {int(x) for x in re.findall(r"\[(\d+)\]", text)}
     if referenced - {e["id"] for e in evidence}:
         raise GenerationError("模型返回了不存在的引用编号；回答已拦截，请重试")
+    flags, masked, masked_count = safety.inspect(question, text)
     finish = getattr(answer, "finish_reason", "stop")
     warnings = {
         "length": "回答达到本次输出或上下文上限，以下内容尚未完整；已保留正文和有效引用。",
         "interrupted": "连接中断或等待超过上限，以下内容尚未完整；已保留正文和有效引用。",
     }
     return {
-        "answer": str(answer),
+        "answer": masked,
         "citations": [e for e in evidence if e["id"] in referenced],
         "evidence": evidence,
         "citation_status": "ids_valid" if referenced else "missing_citations",
         "finish_reason": finish,
         "incomplete": finish != "stop",
         "warning": warnings.get(finish),
+        "safety": {"flags": flags, "masked": masked_count, "note": safety.note(flags)},
         "usage": getattr(answer, "usage", {}),
         "model": getattr(answer, "model", None),
         "max_tokens": getattr(answer, "max_tokens", None),
@@ -431,7 +435,7 @@ def answer_question(
     if not chunks:
         return empty_answer()
     evidence = sources_from_chunks(chunks)
-    return format_answer(generator(question, evidence, depth), evidence)
+    return format_answer(generator(question, evidence, depth), evidence, question)
 
 
 def stream_question(
@@ -449,7 +453,7 @@ def stream_question(
     if not hasattr(generator, "stream"):
         yield {
             "type": "done",
-            "answer": format_answer(generator(question, evidence, tier), evidence),
+            "answer": format_answer(generator(question, evidence, tier), evidence, question),
         }
         return
     events = (
@@ -460,7 +464,7 @@ def stream_question(
     try:
         for event in events:
             if event["type"] == "result":
-                yield {"type": "done", "answer": format_answer(event["text"], evidence)}
+                yield {"type": "done", "answer": format_answer(event["text"], evidence, question)}
                 return
             yield event
         raise GenerationError("模型响应意外结束，请重试")

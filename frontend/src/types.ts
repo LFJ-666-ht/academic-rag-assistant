@@ -31,6 +31,13 @@ export interface Evidence {
   pdf_url: string;
 }
 
+/** 安全标记：只提示与打码，不删除内容。 */
+export interface AnswerSafety {
+  flags: string[];
+  masked: number;
+  note: string | null;
+}
+
 export interface Answer {
   answer: string;
   citations: Evidence[];
@@ -39,6 +46,7 @@ export interface Answer {
   finish_reason?: string;
   incomplete?: boolean;
   warning?: string | null;
+  safety?: AnswerSafety;
   model?: string | null;
   max_tokens?: number | null;
   usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; reasoning_tokens?: number };

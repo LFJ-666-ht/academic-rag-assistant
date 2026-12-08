@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+﻿import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowRight,
@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Search,
   Send,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -830,6 +831,12 @@ export function Workspace({
                       citations={turn.answer.citations}
                       onCitation={(c) => showCitation(turn.id, c)}
                     />
+                    {!!turn.answer.safety?.flags?.length && (
+                      <div className="answer-safety" role="status">
+                        <ShieldAlert size={15} />
+                        <span>{turn.answer.safety.note}</span>
+                      </div>
+                    )}
                     {turn.answer.citation_status === "missing_citations" && (
                       <div className="answer-warning">
                         <AlertCircle size={15} />

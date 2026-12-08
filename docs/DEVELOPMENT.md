@@ -28,7 +28,8 @@ flowchart TD
 | `backend/pdf_text.py`、`local_models.py` | 版面文本块、token 预算、模型加载及长片段分窗重排 |
 | `backend/lexical.py`、`retrieval_query.py` | 持久化 FTS5 关键词索引、条件式追问处理 |
 | `backend/reindexing.py`、`scripts/reindex.py` | 离线复制重建、保留文献标识与研究记录、失败不发布 |
-| `backend/generation.py` | DeepSeek 请求、流式事件解析、学术翻译、绘图描述与引用编号校验 |
+| `backend/generation.py` | DeepSeek 请求、流式事件解析、学术翻译、绘图描述、推理档位与引用编号校验 |
+| `backend/safety.py` | 指令覆盖与提示词索取的提问标记、手机号/身份证号打码与安全提示文案 |
 | `backend/translations.py` | 逐页原文提取、翻译任务、完成页复用、双语导出与用户隔离 |
 | `backend/images.py` | Seedream 适配、图片任务队列、文件保存及用户隔离 |
 | `backend/main.py` | 项目令牌认证、请求校验、FastAPI 路由与服务生命周期 |
@@ -72,6 +73,18 @@ SQLite 保存文档元数据和原文片段，本地 Qdrant 保存向量，文�
 回答达到长度上限或模型连接中断时，已有正文在完成引用编号检查后可以作为不完整结果保留，并携带 `finish_reason`、`incomplete` 和提示信息。未知引用编号会触发错误。浏览器未收到 `done` 时，不将草稿标记为已完成回答。
 
 文本生成的输出预算与超时由后端配置控制；配图描述使用独立预算。模型调用失败后不会自动创建第二次收费请求。详细协议见 [API 接口](API.md)。
+
+## 推理档位
+
+`DEPTH_PRESETS` 把推理强度映射为三组参数：`fast`（关闭推理，输出上限 4096）、`balanced`（medium 推理，16384）、`deep`（最大推理，32768）。`pick_depth()` 用规则判档而不额外调用模型：跨文献（`document_ids` 多于一篇）或提问含“比较/对比/归纳/局限/为什么/差异”等词时取 `deep`；长度不超过 40 字且不含“分析/解释/评价”等词时取 `fast`；其余取 `balanced`。请求体 `depth` 显式指定时以请求为准，`auto` 交给规则判断。
+
+档位随 `generator.stream(question, evidence, depth)` 传入，最终写入 Ark 的 `reasoning_effort` 与 `thinking` 字段；翻译、阅读卡片、绘图描述与追问改写在代码中固定关闭推理，不受档位影响。进度事件会带上档位标签，前端据此显示“正在检索论文与整理证据…（快速推理）”。
+
+## 安全标记与信息打码
+
+`format_answer()` 在完成引用校验后调用 `backend/safety.py`：扫描提问中的指令覆盖与系统提示词索取，扫描回答中的手机号、身份证号与邮箱。手机号与身份证号在正文中替换为打码形式（如 `138****5678`），`citations` 与 `evidence` 保留原文，便于回溯。结果以 `safety: {flags, masked, note}` 返回，前端仅在 `flags` 非空时展示提示条。
+
+这里刻意不使用关键词硬拦截：文献场景中的药物、病理、历史表述会被误伤，因此策略是“标记 + 打码 + 保留正文”，把最终判断交给用户。强制约束只有一条——引用编号必须属于本次证据。该模块是启发式规则，不构成通用内容审查。
 
 ## 本地阅读进度
 
