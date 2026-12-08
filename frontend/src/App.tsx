@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+﻿import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowRight, BookOpen, KeyRound, Library, LoaderCircle, LogOut, ShieldCheck, X, ImagePlus, Languages } from "lucide-react";
 import { RagApi } from "./api";
 import ErrorBoundary from "./ErrorBoundary";
+import PanelSkeleton from "./PanelSkeleton";
 import Modal from "./Modal";
 import { Workspace } from "./Workspace";
 import { messageOf } from "./workspace-shared";
@@ -134,7 +135,7 @@ export default function App() {
         onTranslate={(documentId, page = 1) => setTranslation({ documentId, page })}
       />
       {translation && session && (
-        <ErrorBoundary title="翻译面板加载失败"><Suspense fallback={null}>
+        <ErrorBoundary title="翻译面板加载失败"><Suspense fallback={<PanelSkeleton label="正在打开翻译面板…" />}>
           <TranslationStudio api={session.api}
             initialDocumentId={translation.documentId} initialPage={translation.page}
             onClose={() => setTranslation(null)}
@@ -143,7 +144,7 @@ export default function App() {
         </Suspense></ErrorBoundary>
       )}
       {imageStudio && session && (
-        <ErrorBoundary title="配图面板加载失败"><Suspense fallback={null}>
+        <ErrorBoundary title="配图面板加载失败"><Suspense fallback={<PanelSkeleton label="正在打开配图面板…" />}>
           <ImageStudio api={session.api}
             initialInstruction={imageStudio.instruction} initialDocumentIds={imageStudio.documentIds}
             onClose={() => setImageStudio(null)}

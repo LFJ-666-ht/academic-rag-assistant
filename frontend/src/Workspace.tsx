@@ -34,6 +34,8 @@ import type { PdfTarget } from "./PdfViewer";
 import EvidencePanel from "./EvidencePanel";
 import AnswerText from "./AnswerText";
 import ErrorBoundary from "./ErrorBoundary";
+import PanelSkeleton from "./PanelSkeleton";
+import ElapsedSeconds from "./ElapsedSeconds";
 import Modal from "./Modal";
 import ReadingCard from "./ReadingCard";
 import { filterReading, readingLabels, readingOf } from "./reading";
@@ -316,7 +318,21 @@ export function Workspace({
     setActiveTurn(id);
     setActiveEvidence(null);
     let preview = "";
-    let lastPaint = 0;
+    // Coalesce deltas: repainting every token re-parses the whole answer.
+    // 60ms keeps the typing effect while bounding the work per second.
+    let flushTimer: number | null = null;
+    let lastFlush = 0;
+    const flushPreview = () => {
+      flushTimer = null;
+      lastFlush = performance.now();
+      const snapshot = preview;
+      setTurns((old) => old.map((t) => (t.id === id ? { ...t, preview: snapshot } : t)));
+    };
+    const schedulePreview = () => {
+      if (flushTimer !== null) return;
+      const wait = Math.max(0, 60 - (performance.now() - lastFlush));
+      flushTimer = window.setTimeout(flushPreview, wait);
+    };
     try {
       if (!currentConversation) {
         currentConversation = await new ResearchApi(api).newConversation(requestId(), scopeIds);
@@ -328,13 +344,13 @@ export function Workspace({
           setTurns((old) => old.map((t) => t.id === id ? { ...t, progress: event.message } : t));
         } else if (event.type === "delta") {
           preview += event.text;
-          if (Date.now() - lastPaint >= 400) {
-            lastPaint = Date.now();
-            const snapshot = preview;
-            setTurns((old) => old.map((t) => t.id === id ? { ...t, preview: snapshot } : t));
-          }
+          schedulePreview();
         }
       }, 360000, { id: currentConversation.id, requestId: id });
+      if (flushTimer !== null) {
+        window.clearTimeout(flushTimer);
+        flushTimer = null;
+      }
       if (alive.current) {
         setTurns((old) => old.map((t) => (t.id === id ? { ...t, answer, preview: undefined } : t)));
         if (answer.incomplete) setQuestion((draft) => draft.trim() ? draft : body.question);
@@ -423,17 +439,17 @@ export function Workspace({
   return (
     <div className="workspace">
       {api && historyOpen && (
-        <ErrorBoundary title="问答记录加载失败"><Suspense fallback={null}>
+        <ErrorBoundary title="问答记录加载失败"><Suspense fallback={<PanelSkeleton label="正在打开问答记录…" />}>
           <ConversationHistory api={api} onClose={() => setHistoryOpen(false)} onUnauthorized={onUnauthorized} onSelect={id => void loadConversation(id)} onDeleted={id => { if (conversation?.id === id) newConversation(); }} />
         </Suspense></ErrorBoundary>
       )}
       {api && notebook && (
-        <ErrorBoundary title="笔记面板加载失败"><Suspense fallback={null}>
+        <ErrorBoundary title="笔记面板加载失败"><Suspense fallback={<PanelSkeleton label="正在打开笔记面板…" />}>
           <NotesPanel api={api} papers={papers} initial={notebook.initial} onClose={() => setNotebook(null)} onUnauthorized={onUnauthorized} onOpen={target => { setNotebook(null); setPdfTarget(target); }} />
         </Suspense></ErrorBoundary>
       )}
       {api && researchOpen && (
-        <ErrorBoundary title="研究面板加载失败"><Suspense fallback={null}>
+        <ErrorBoundary title="研究面板加载失败"><Suspense fallback={<PanelSkeleton label="正在打开研究面板…" />}>
           <ResearchStudio api={api} papers={papers} initialIds={selected.length ? selected : papers.length === 1 ? [papers[0].document_id] : []} onClose={() => setResearchOpen(false)} onUnauthorized={onUnauthorized} onOpen={e => { setResearchOpen(false); openPdf(e); }} />
         </Suspense></ErrorBoundary>
       )}
@@ -877,7 +893,7 @@ export function Workspace({
                     <LoaderCircle className="spin" size={17} />
                     <span>
                       {turn.preview ? "正在生成回答…" : (turn.progress || "正在检索文献并生成回答…")}
-                      <small>{turn.preview ? "当前内容为草稿，完成后校验引用编号" : "深度思考可能需要较长时间，请保持页面打开"}</small>
+                      <small>{turn.preview ? "当前内容为草稿，完成后校验引用编号" : "深度思考可能需要较长时间，请保持页面打开"}<ElapsedSeconds /></small>
                     </span>
                   </div>
                   </>

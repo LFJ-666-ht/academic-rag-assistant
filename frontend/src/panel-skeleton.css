@@ -1,0 +1,44 @@
+/* Placeholder for lazily loaded panels; keeps the layout from flashing empty. */
+
+.panel-skeleton {
+  width: min(560px, 92vw);
+  padding: 26px 28px 22px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgb(16 24 40 / 18%);
+  display: grid;
+  gap: 12px;
+}
+
+.skeleton-line {
+  height: 13px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #eef0f6 25%, #f7f8fc 37%, #eef0f6 63%);
+  background-size: 400% 100%;
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+.skeleton-line.short {
+  width: 46%;
+}
+
+.panel-skeleton small {
+  margin-top: 4px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+@keyframes skeleton-sweep {
+  from {
+    background-position: 100% 50%;
+  }
+  to {
+    background-position: 0 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line {
+    animation: none;
+  }
+}
