@@ -493,7 +493,7 @@ export function Workspace({
           <button className="text-button" disabled={!api} onClick={() => setUploadsOpen(true)}>入库记录</button>
         </div>
         <div
-          className={`upload-drop ${drag ? "dragging" : ""} ${uploading ? "uploading" : ""} ${papers.length ? "compact" : ""}`}
+          className={`upload-drop ${drag ? "dragging" : ""} ${uploading ? "uploading" : ""}`}
           onDragOver={(e) => {
             e.preventDefault();
             if (!busy) setDrag(true);
@@ -654,19 +654,17 @@ export function Workspace({
                 <span>{p.pages} 页</span>
                 <span>·</span>
                 <span>{p.chunk_count} 个片段</span>
-                <div className="paper-actions">
-                  <button className="text-button paper-translate" aria-label={`笔记 ${p.filename}`} onClick={() => setNotebook({ initial: { id: p.document_id, filename: p.filename, page: readingOf(p).last_page || 1 } })}>笔记</button>
-                  {onTranslate && <button className="text-button paper-translate" aria-label={`翻译 ${p.filename}`}
-                    onClick={() => onTranslate(p.document_id, 1)}><Languages size={13} />翻译</button>}
-                  <button
-                    className="icon-button delete-paper"
-                    aria-label={`删除 ${p.filename}`}
-                    disabled={busy}
-                    onClick={() => setRemoveTarget(p)}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
+                <button className="text-button paper-translate" aria-label={`笔记 ${p.filename}`} onClick={() => setNotebook({ initial: { id: p.document_id, filename: p.filename, page: readingOf(p).last_page || 1 } })}>笔记</button>
+                {onTranslate && <button className="text-button paper-translate" aria-label={`翻译 ${p.filename}`}
+                  onClick={() => onTranslate(p.document_id, 1)}><Languages size={13} />翻译</button>}
+                <button
+                  className="icon-button delete-paper"
+                  aria-label={`删除 ${p.filename}`}
+                  disabled={busy}
+                  onClick={() => setRemoveTarget(p)}
+                >
+                  <Trash2 size={14} />
+                </button>
               </div>
               {api && <ReadingCard api={api} paper={p} onChange={(reading) => readingSaved(p.document_id, reading)}
                 onRead={() => openPdf(p)} onUnauthorized={onUnauthorized} />}
