@@ -277,7 +277,7 @@ button {
 }
 .workspace {
   display: grid;
-  grid-template-columns: 270px minmax(400px, 1fr) 310px;
+  grid-template-columns: 288px minmax(400px, 1fr) 316px;
   height: calc(100dvh - 80px);
   max-width: 1920px;
   margin: auto;
@@ -471,15 +471,33 @@ button {
   color: var(--accent);
 }
 .paper-meta {
-  font-size: 10px;
+  font-size: var(--fs-caption);
   color: #9da2b2;
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 4px 6px;
   margin: 7px 0 0 34px;
 }
-.delete-paper {
+/* 统计与操作分两组：窄侧栏下标签不会被拆成单字换行 */
+.paper-meta > span {
+  white-space: nowrap;
+}
+.paper-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin-left: auto;
+}
+.paper-actions .text-button {
+  white-space: nowrap;
+  flex: none;
+}
+.paper-actions svg {
+  flex: none;
+}
+.delete-paper {
+  margin-left: 0;
   width: 26px;
   height: 26px;
 }
@@ -1581,7 +1599,7 @@ button {
 }
 @media (min-width: 1500px) {
   .workspace {
-    grid-template-columns: 290px minmax(500px, 1fr) 350px;
+    grid-template-columns: 316px minmax(500px, 1fr) 356px;
   }
   .welcome {
     padding-top: 65px;
@@ -1641,7 +1659,7 @@ button {
 }
 @media (max-width: 1190px) {
   .workspace {
-    grid-template-columns: 235px minmax(360px, 1fr) 260px;
+    grid-template-columns: 250px minmax(360px, 1fr) 264px;
   }
   .topbar {
     padding: 0 20px;

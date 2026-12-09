@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowRight,
@@ -654,17 +654,19 @@ export function Workspace({
                 <span>{p.pages} 页</span>
                 <span>·</span>
                 <span>{p.chunk_count} 个片段</span>
-                <button className="text-button paper-translate" aria-label={`笔记 ${p.filename}`} onClick={() => setNotebook({ initial: { id: p.document_id, filename: p.filename, page: readingOf(p).last_page || 1 } })}>笔记</button>
-                {onTranslate && <button className="text-button paper-translate" aria-label={`翻译 ${p.filename}`}
-                  onClick={() => onTranslate(p.document_id, 1)}><Languages size={13} />翻译</button>}
-                <button
-                  className="icon-button delete-paper"
-                  aria-label={`删除 ${p.filename}`}
-                  disabled={busy}
-                  onClick={() => setRemoveTarget(p)}
-                >
-                  <Trash2 size={14} />
-                </button>
+                <div className="paper-actions">
+                  <button className="text-button paper-translate" aria-label={`笔记 ${p.filename}`} onClick={() => setNotebook({ initial: { id: p.document_id, filename: p.filename, page: readingOf(p).last_page || 1 } })}>笔记</button>
+                  {onTranslate && <button className="text-button paper-translate" aria-label={`翻译 ${p.filename}`}
+                    onClick={() => onTranslate(p.document_id, 1)}><Languages size={13} />翻译</button>}
+                  <button
+                    className="icon-button delete-paper"
+                    aria-label={`删除 ${p.filename}`}
+                    disabled={busy}
+                    onClick={() => setRemoveTarget(p)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
               </div>
               {api && <ReadingCard api={api} paper={p} onChange={(reading) => readingSaved(p.document_id, reading)}
                 onRead={() => openPdf(p)} onUnauthorized={onUnauthorized} />}
