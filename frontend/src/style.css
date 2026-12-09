@@ -277,7 +277,7 @@ button {
 }
 .workspace {
   display: grid;
-  grid-template-columns: 288px minmax(400px, 1fr) 316px;
+  grid-template-columns: 270px minmax(400px, 1fr) 310px;
   height: calc(100dvh - 80px);
   max-width: 1920px;
   margin: auto;
@@ -287,7 +287,7 @@ button {
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  padding: 26px 18px 0;
+  padding: 18px 16px 0;
   min-height: 0;
 }
 .section-heading {
@@ -343,6 +343,22 @@ button {
 .upload-button strong {
   font-size: 13px;
   color: #5348c3;
+}
+/* 已有文献时上传区收成一行，把纵向空间让给文献列表 */
+.upload-drop.compact .upload-button {
+  flex-direction: row;
+  justify-content: center;
+  padding: 9px 8px;
+  gap: 8px;
+  font-size: 12px;
+}
+.upload-drop.compact .upload-button span,
+.upload-drop.compact .upload-button small {
+  display: none;
+}
+.upload-drop.compact .upload-button svg {
+  width: 16px;
+  height: 16px;
 }
 .upload-button span {
   font-size: 11px;
@@ -424,15 +440,15 @@ button {
 .paper-list {
   overflow-y: auto;
   flex: 1;
-  min-height: 100px;
-  padding: 2px 1px 15px;
+  min-height: 140px;
+  padding: 2px 1px 12px;
 }
 .paper {
   border: 1px solid var(--line);
   border-radius: 9px;
   background: #fff;
-  margin-bottom: 9px;
-  padding: 13px 10px 8px;
+  margin-bottom: 8px;
+  padding: 10px 10px 6px;
   transition: border 0.2s;
 }
 .paper-selected {
@@ -1599,7 +1615,7 @@ button {
 }
 @media (min-width: 1500px) {
   .workspace {
-    grid-template-columns: 316px minmax(500px, 1fr) 356px;
+    grid-template-columns: 290px minmax(500px, 1fr) 350px;
   }
   .welcome {
     padding-top: 65px;
@@ -1659,7 +1675,7 @@ button {
 }
 @media (max-width: 1190px) {
   .workspace {
-    grid-template-columns: 250px minmax(360px, 1fr) 264px;
+    grid-template-columns: 235px minmax(360px, 1fr) 260px;
   }
   .topbar {
     padding: 0 20px;
@@ -2032,21 +2048,24 @@ button {
 .reading-filters button { background: #f3f2f8; color: #898298; padding: 7px 3px; border-radius: var(--radius-md); font-size: 10px; white-space: nowrap; }
 .reading-filters button[aria-pressed="true"] { background: #eae5fb; color: #6953b8; font-weight: 600; }
 .reading-filter-section > p { color: #a09aaa; font-size: var(--fs-caption); line-height: 1.7; margin-top: 7px; }
-.reading-card { margin: 12px 0 2px; border-top: 1px solid #eeecf4; padding-top: 10px; }
-.reading-card-top { display: flex; align-items: center; gap: 8px; font-size: 10px; color: #9390a1; }
-.reading-status { border: 1px solid #e7e3ef; border-radius: var(--radius-md); font: inherit; font-size: 10px; padding: 5px 6px; background: #f6f5f9; color: #92859f; }
+.reading-card { margin: 8px 0 0; border-top: 1px solid #eeecf4; padding-top: 8px; }
+.reading-card-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: var(--fs-caption); color: #9390a1; }
+.reading-status { border: 1px solid #e7e3ef; border-radius: var(--radius-md); font: inherit; font-size: var(--fs-caption); padding: 3px 6px; background: #f6f5f9; color: #92859f; }
 .reading-status.reading { background: #efebfc; color: #7961b1; }
 .reading-status.completed { background: #ebf6ef; color: #4d8870; }
-.reading-card progress { display: block; appearance: none; height: 4px; width: 100%; border: 0; margin-top: 11px; background: #eeebf5; border-radius: var(--radius-md); accent-color: #9681cc; }
+.reading-card progress { display: block; appearance: none; height: 3px; width: 100%; border: 0; margin-top: 8px; background: #eeebf5; border-radius: var(--radius-md); accent-color: #9681cc; }
 .reading-card progress::-webkit-progress-bar { background: #eeebf5; border-radius: var(--radius-md); }
 .reading-card progress::-webkit-progress-value { background: #9681cc; border-radius: var(--radius-md); }
-.reading-card-progress { display: flex; justify-content: space-between; font-size: var(--fs-caption); color: #a098b0; margin-top: 5px; }
-.reading-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 11px; }
-.reading-card-actions .text-button { font-size: 10px; gap: 4px; }
-.reading-page-form { display: flex; align-items: center; gap: 7px; padding-top: 10px; font-size: 10px; color: #898396; }
-.reading-page-form input { width: 60px; min-width: 0; padding: 6px; font-size: 11px; border: 1px solid #e3ddec; border-radius: var(--radius-md); }
-.reading-page-form .text-button { font-size: 10px; }
-.reading-updated { font-size: var(--fs-caption); color: #ada6b7; margin-top: 8px; }
+.reading-card-progress { display: flex; justify-content: space-between; font-size: var(--fs-caption); color: #a098b0; margin-top: 3px; }
+/* 操作按钮与状态同排，省掉一整行高度，窄侧栏能多看到一篇 */
+.reading-card-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.reading-card-actions .text-button { font-size: var(--fs-caption); gap: 4px; white-space: nowrap; }
+.reading-page-form { display: flex; align-items: center; gap: 7px; padding-top: 8px; font-size: var(--fs-caption); color: #898396; }
+.reading-page-form input { width: 60px; min-width: 0; padding: 5px 6px; font-size: var(--fs-caption); border: 1px solid #e3ddec; border-radius: var(--radius-md); }
+.reading-page-form .text-button { font-size: var(--fs-caption); }
+.reading-updated { font-size: var(--fs-caption); color: #ada6b7; margin-top: 6px; }
+/* 列表里不放更新时间，鼠标悬停标题即可看到，避免每张卡片多占一行 */
+.paper .reading-updated { display: none; }
 .reading-save-error { color: #b3654e; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
 .reading-card .reading-save-error { margin-top: 8px; }
 .pdf-reading-save { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 22px; background: #faf9fd; color: #8d829e; font-size: 11px; border-bottom: 1px solid #eee9f5; }

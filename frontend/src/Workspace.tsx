@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+﻿import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowRight,
@@ -493,7 +493,7 @@ export function Workspace({
           <button className="text-button" disabled={!api} onClick={() => setUploadsOpen(true)}>入库记录</button>
         </div>
         <div
-          className={`upload-drop ${drag ? "dragging" : ""} ${uploading ? "uploading" : ""}`}
+          className={`upload-drop ${drag ? "dragging" : ""} ${uploading ? "uploading" : ""} ${papers.length ? "compact" : ""}`}
           onDragOver={(e) => {
             e.preventDefault();
             if (!busy) setDrag(true);

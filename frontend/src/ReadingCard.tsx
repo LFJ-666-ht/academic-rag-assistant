@@ -61,14 +61,14 @@ export default function ReadingCard({ api, paper, onChange, onRead, onUnauthoriz
       </select>
       <span>{current.last_page ? `上次第 ${current.last_page} 页` : "尚未开始"}</span>
       {busy && <LoaderCircle size={12} className="spin" aria-label="正在保存阅读进度" />}
+      <div className="reading-card-actions">
+        <button className="text-button" disabled={busy} onClick={onRead}><BookOpen size={13} />{current.last_page ? "继续阅读" : "开始阅读"}</button>
+        <button className="text-button" disabled={busy} onClick={() => setEditing(!editing)}>{editing ? "收起" : "记录页码"}</button>
+      </div>
     </div>
     <progress max={100} value={current.progress_percent} aria-label={`${paper.filename} 阅读进度`}
       title="按最远翻阅页计算，跳页不代表已读完中间页面；已读需手动标记" />
     <div className="reading-card-progress"><span>最远第 {current.furthest_page} / {paper.pages} 页</span><span>{current.progress_percent}%</span></div>
-    <div className="reading-card-actions">
-      <button className="text-button" disabled={busy} onClick={onRead}><BookOpen size={13} />{current.last_page ? "继续阅读" : "开始阅读"}</button>
-      <button className="text-button" disabled={busy} onClick={() => setEditing(!editing)}>{editing ? "收起" : "记录页码"}</button>
-    </div>
     {editing && <form className="reading-page-form" onSubmit={record}>
       <input type="number" min={1} max={paper.pages} required value={page} disabled={busy}
         aria-label={`${paper.filename} 记录页码`} onChange={(e) => setPage(e.target.value)} />
