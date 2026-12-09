@@ -286,7 +286,7 @@ def create_app(kb=None, generator=None, api_tokens=None, image_generator=None, t
         )
 
     @app.post("/api/search")
-    def search(body: Question, owner: Owner):
+    def search(body: Question, owner: Owner, mode: str = "hybrid"):
         return {
             "chunks": run(
                 lambda: app.state.kb.retrieve(
@@ -294,6 +294,7 @@ def create_app(kb=None, generator=None, api_tokens=None, image_generator=None, t
                     retrieval_query(body.question, [h.model_dump() for h in body.history]),
                     body.top_k,
                     None if body.document_ids is None else [str(i) for i in body.document_ids],
+                    mode,
                 )
             )
         }

@@ -135,6 +135,92 @@ def summarize(rows):
     }
 
 
+def evaluate_cases(client, cases, args, config, mode, output):
+    """按给定检索模式跑一遍标注用例，返回汇总；每完成一题落盘一次。"""
+    rows = []
+    for case in cases:
+        started = time.monotonic()
+        row = {
+            **case,
+            "top_k": args.top_k,
+            "retrieval_mode": mode,
+            "human_answer_supported": None,
+            "human_citations_supported": None,
+            "human_abstention_correct": None,
+        }
+        try:
+            response = client.post(
+                "/api/chat" if args.generate else "/api/search",
+                json={
+                    "question": case["question"],
+                    "document_ids": case["document_ids"],
+                    "top_k": args.top_k,
+                    "history": case.get("history", []),
+                },
+                params=None if args.generate else {"mode": mode},
+            )
+            response.raise_for_status()
+            result = response.json()
+            evidence = result["evidence"] if args.generate else result["chunks"]
+            row.update(
+                result=result,
+                page_recall=page_recall(case["expected_pages"], evidence),
+                reciprocal_rank=reciprocal_rank(case["expected_pages"], evidence),
+                empty_retrieval=not evidence,
+                status="ok",
+            )
+        except (httpx.HTTPError, ValueError, KeyError) as exc:
+            row.update(
+                status="error",
+                error_type=type(exc).__name__,
+                http_status=getattr(getattr(exc, "response", None), "status_code", None),
+            )
+        row["seconds"] = round(time.monotonic() - started, 3)
+        rows.append(row)
+        report = {
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "mode": "generation" if args.generate else "retrieval",
+            "retrieval_mode": mode,
+            "configuration": config,
+            "top_k": args.top_k,
+            "warmup_requests": 0,
+            **summarize(rows),
+            "cases": rows,
+        }
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"[{mode}] {case['id']}: {row['status']} ({row['seconds']}s)")
+    return report
+
+
+def format_ablation(summaries):
+    """把三种模式的汇总排成一张对比表。"""
+    lines = [
+        "| 模式 | 题数 | 错误 | Mean Recall | MRR | P50(s) | P95(s) |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    names = {"lexical": "关键词 BM25", "vector": "向量检索", "hybrid": "混合+重排"}
+    for mode, report in summaries.items():
+        recall = report.get("mean_page_recall_successful_cases")
+        mrr = report.get("mrr_successful_cases")
+        lines.append(
+            "| {name} | {n} | {err} | {recall} | {mrr} | {p50} | {p95} |".format(
+                name=names.get(mode, mode),
+                n=report.get("completed_cases"),
+                err=report.get("errors"),
+                recall="—" if recall is None else f"{recall:.3f}",
+                mrr="—" if mrr is None else f"{mrr:.3f}",
+                p50="—"
+                if report.get("latency_p50_seconds") is None
+                else f"{report['latency_p50_seconds']:.2f}",
+                p95="—"
+                if report.get("latency_p95_seconds") is None
+                else f"{report['latency_p95_seconds']:.2f}",
+            )
+        )
+    return "\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description="PaperTrail 检索评测；可选真实模型生成")
     parser.add_argument("--cases", type=Path)
@@ -144,8 +230,21 @@ def main():
     parser.add_argument(
         "--generate", action="store_true", help="每个问题调用文本模型，可能产生费用；不自动重试"
     )
+    parser.add_argument(
+        "--mode",
+        choices=("hybrid", "vector", "lexical"),
+        default="hybrid",
+        help="检索模式：hybrid 混合（默认）、vector 仅向量、lexical 仅关键词；--generate 时忽略",
+    )
+    parser.add_argument(
+        "--ablation",
+        action="store_true",
+        help="依次运行关键词、向量与混合三种模式并输出对比表；仅在未 --generate 时可用",
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.ablation and args.generate:
+        parser.error("--ablation 只用于检索对比，不能与 --generate 同时使用")
     load_dotenv(Path(__file__).resolve().parents[1] / ".env")
     token = os.getenv("PAPERTRAIL_EVAL_TOKEN", "").strip()
     if not token:
@@ -158,9 +257,21 @@ def main():
         )
     if not args.list_documents and not args.cases:
         parser.error("先 --list-documents 获取论文 UUID，再填写 --cases 指定的标注文件")
-    cases = (
-        validate_cases(json.loads(args.cases.read_text(encoding="utf-8-sig"))) if args.cases else []
-    )
+    if args.cases and not args.cases.exists():
+        template = Path("evaluation/cases.template.json")
+        parser.error(
+            f"找不到标注文件 {args.cases}。先复制模板再填写真实 UUID 与人工核对页码：\n"
+            f"  Copy-Item {template} {args.cases}\n"
+            "再运行 python scripts/evaluate_rag.py --list-documents 获取论文 UUID。"
+        )
+    try:
+        cases = (
+            validate_cases(json.loads(args.cases.read_text(encoding="utf-8-sig")))
+            if args.cases
+            else []
+        )
+    except json.JSONDecodeError as exc:
+        parser.error(f"标注文件不是合法 JSON：{args.cases} 第 {exc.lineno} 行 {exc.msg}")
     output = args.output or Path("evaluation-results") / (
         datetime.now().strftime("%Y%m%d-%H%M%S") + ".json"
     )
@@ -187,57 +298,21 @@ def main():
         config = (
             config_response.json() if config_response.status_code == 200 else {"available": False}
         )
-        rows = []
-        output.parent.mkdir(parents=True, exist_ok=True)
-        for case in cases:
-            started = time.monotonic()
-            row = {
-                **case,
-                "top_k": args.top_k,
-                "human_answer_supported": None,
-                "human_citations_supported": None,
-                "human_abstention_correct": None,
-            }
-            try:
-                response = client.post(
-                    "/api/chat" if args.generate else "/api/search",
-                    json={
-                        "question": case["question"],
-                        "document_ids": case["document_ids"],
-                        "top_k": args.top_k,
-                        "history": case.get("history", []),
-                    },
-                )
-                response.raise_for_status()
-                result = response.json()
-                evidence = result["evidence"] if args.generate else result["chunks"]
-                row.update(
-                    result=result,
-                    page_recall=page_recall(case["expected_pages"], evidence),
-                    reciprocal_rank=reciprocal_rank(case["expected_pages"], evidence),
-                    empty_retrieval=not evidence,
-                    status="ok",
-                )
-            except (httpx.HTTPError, ValueError, KeyError) as exc:
-                row.update(
-                    status="error",
-                    error_type=type(exc).__name__,
-                    http_status=getattr(getattr(exc, "response", None), "status_code", None),
-                )
-            row["seconds"] = round(time.monotonic() - started, 3)
-            rows.append(row)
-            report = {
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "mode": "generation" if args.generate else "retrieval",
-                "configuration": config,
-                "top_k": args.top_k,
-                "warmup_requests": 0,
-                **summarize(rows),
-                "cases": rows,
-            }
-            output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-            print(f"{case['id']}: {row['status']} ({row['seconds']}s)")
-    print(f"评测记录：{output}。这是实测检索记录，不等于回答准确率。")
+        modes = ("lexical", "vector", "hybrid") if args.ablation else (args.mode,)
+        summaries = {}
+        for mode in modes:
+            path = (
+                output
+                if len(modes) == 1
+                else output.with_name(f"{output.stem}-{mode}{output.suffix}")
+            )
+            summaries[mode] = evaluate_cases(client, cases, args, config, mode, path)
+            print(f"评测记录：{path}")
+        if len(modes) > 1:
+            print()
+            print(format_ablation(summaries))
+            print("三种模式的差异只来自召回阶段，重排器相同；指标是页码召回，不等于答案正确率。")
+    print("以上为实测记录，需结合人工核验填写 human_* 字段后才能对外陈述结论。")
 
 
 if __name__ == "__main__":

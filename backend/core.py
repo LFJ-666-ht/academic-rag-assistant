@@ -534,12 +534,21 @@ class KnowledgeBase:
                 break
         return selected
 
-    def retrieve(self, owner, question, top_k=5, document_ids=None):
-        return self.retrieve_many(owner, [question], top_k, document_ids)[0]
+    def retrieve(self, owner, question, top_k=5, document_ids=None, mode="hybrid"):
+        return self.retrieve_many(owner, [question], top_k, document_ids, mode)[0]
 
     @active_operation
-    def retrieve_many(self, owner, questions, top_k=5, document_ids=None):
-        """Batch query encoding, persistent lexical lookup, bounded candidate reads."""
+    def retrieve_many(self, owner, questions, top_k=5, document_ids=None, mode="hybrid"):
+        """Batch query encoding, persistent lexical lookup, bounded candidate reads.
+
+        mode 用于检索消融实验：
+        - hybrid：向量 + 关键词经 RRF 融合后重排（默认，线上路径）
+        - vector：只用向量召回（传统语义检索基线）
+        - lexical：只用 FTS5/BM25 召回（传统关键词检索基线）
+        三种模式都经过同一重排器，差异只来自召回阶段。
+        """
+        if mode not in {"hybrid", "vector", "lexical"}:
+            raise ValueError("检索模式只能是 hybrid、vector 或 lexical")
         if not 1 <= top_k <= 30 or not 1 <= len(questions) <= 32:
             raise ValueError("检索数量超出允许范围")
         with self.lock:
@@ -577,7 +586,12 @@ class KnowledgeBase:
                 }
                 semantic = [by_id[str(h.id)] for h in hits if str(h.id) in by_id]
                 keyword = lexical.search(self.db, owner, question, document_ids, pool)
-                candidates = rrf(semantic, keyword, limit=self.settings.rerank_candidates)
+                if mode == "vector":
+                    candidates = semantic[: self.settings.rerank_candidates]
+                elif mode == "lexical":
+                    candidates = keyword[: self.settings.rerank_candidates]
+                else:
+                    candidates = rrf(semantic, keyword, limit=self.settings.rerank_candidates)
             if not candidates:
                 result.append([])
                 continue
