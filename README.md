@@ -2,6 +2,25 @@
 
 研迹 PaperTrail 面向学术论文阅读与资料整理，将持续积累的 PDF 文献转化为可检索、可问答、可回溯原文的个人知识库。系统结合混合检索与大语言模型生成答案，通过文件名、PDF 页码和原文片段连接回答与证据，并提供逐篇阅读进度管理、逐页双语翻译与基于论文内容的概念配图功能。围绕文献积累、来源追踪和跨语言阅读，帮助用户持续整理自己的研究资料。
 
+[![CI](https://github.com/LFJ-666-ht/academic-rag-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/LFJ-666-ht/academic-rag-assistant/actions/workflows/ci.yml)
+![version](https://img.shields.io/badge/version-0.8.0-5548d9)
+![license](https://img.shields.io/badge/license-see%20LICENSE-lightgrey)
+
+## 目录
+
+- [核心功能](#核心功能)
+- [使用流程](#使用流程)
+- [技术架构](#技术架构)
+- [安全与可控性](#安全与可控性)
+- [与传统方案的差异](#与传统方案的差异)
+- [安装与运行](#安装与运行)
+- [项目结构](#项目结构)
+- [代码质量与复现](#代码质量与复现)
+- [团队与维护](#团队与维护)
+- [文档索引](#文档索引)
+- [适用范围](#适用范围)
+- [检索与索引迁移（v0.8.0）](#检索与索引迁移v080)
+
 ## 核心功能
 
 | 功能 | 实现方式 |
@@ -129,7 +148,9 @@ npm run dev
 
 ## 代码质量与复现
 
-Python 使用 Ruff 检查导入、未使用符号与基础错误，并统一格式；TypeScript 启用严格类型检查。测试使用临时存储和模拟模型，不调用真实收费模型。真实论文质量评测模板与执行方法见 [RAG 质量评测](docs/EVALUATION.md)。具体命令见 [代码规范与质量检查](docs/DEVELOPMENT.md#代码规范与质量检查)，执行记录与边界见 [测试与验证](docs/VALIDATION.md)。
+Python 使用 Ruff 检查导入、未使用符号与基础错误，并统一格式（规则集 `E4/E7/E9/F/I`，行宽 100）；TypeScript 启用 `strict`，不使用 `any` 与 `@ts-ignore`。测试使用临时存储和模拟模型，不调用真实收费模型。真实论文质量评测模板与执行方法见 [RAG 质量评测](docs/EVALUATION.md)。具体命令见 [代码规范与质量检查](docs/DEVELOPMENT.md#代码规范与质量检查)，执行记录与边界见 [测试与验证](docs/VALIDATION.md)。
+
+当前状态：后端 186 项、前端 38 项自动化测试通过；Ruff 检查与格式检查通过；`vite build` 通过。前端按功能拆分懒加载块（PDF 阅读器、翻译、配图、笔记、研究面板），首屏 gzip 约 140 kB。
 
 GitHub Actions 工作流在 `main` 的推送、拉取请求或手动触发时运行。实际执行状态以仓库 [Actions](https://github.com/LFJ-666-ht/academic-rag-assistant/actions) 记录为准。
 
