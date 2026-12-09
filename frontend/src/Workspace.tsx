@@ -18,7 +18,6 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
-  Upload,
   X,
   Copy,
   AlertCircle,
@@ -492,46 +491,6 @@ export function Workspace({
           <button className="text-button" disabled={!api || !papers.length} onClick={() => setResearchOpen(true)}>阅读卡片 / 对比</button>
           <button className="text-button" disabled={!api} onClick={() => setUploadsOpen(true)}>入库记录</button>
         </div>
-        <div
-          className={`upload-drop ${drag ? "dragging" : ""} ${uploading ? "uploading" : ""}`}
-          onDragOver={(e) => {
-            e.preventDefault();
-            if (!busy) setDrag(true);
-          }}
-          onDragLeave={() => setDrag(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDrag(false);
-            void upload(Array.from(e.dataTransfer.files));
-          }}
-        >
-          <button
-            className="upload-button"
-            disabled={busy}
-            onClick={() => (api ? fileInput.current?.click() : onConnect())}
-          >
-            {uploading ? (
-              <LoaderCircle size={21} className="spin" />
-            ) : (
-              <Upload size={21} />
-            )}
-            <strong>{uploading ? "正在处理论文" : "上传论文"}</strong>
-            <span>拖入或选择 PDF / Word / TXT，支持多篇</span>
-            <small>单篇不超过 30 MiB</small>
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
-            multiple
-            hidden
-            aria-label="选择论文文件"
-            onChange={(e) => {
-              void upload(Array.from(e.target.files ?? []));
-              e.target.value = "";
-            }}
-          />
-        </div>
         {queue.length > 0 && (
           <div className="upload-queue" aria-live="polite">
             <div className="queue-title">
@@ -931,7 +890,20 @@ export function Workspace({
               {notice}
             </div>
           )}
-          <form className="composer" onSubmit={ask}>
+          <form
+            className={`composer ${drag ? "dragging" : ""}`}
+            onSubmit={ask}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!busy && api) setDrag(true);
+            }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDrag(false);
+              if (!busy && api) void upload(Array.from(e.dataTransfer.files));
+            }}
+          >
             <div className="composer-context">
               <span>
                 <Library size={13} />
@@ -989,12 +961,36 @@ export function Workspace({
               }}
             />
             <div className="composer-bottom">
-              <span>
-                <span className="desktop-only">
-                  Enter 发送 · Shift + Enter 换行
+              <div className="composer-tools">
+                <button
+                  type="button"
+                  className="upload-plus"
+                  disabled={busy}
+                  aria-label="上传论文"
+                  title={api ? "上传论文：PDF / Word / TXT，可多选，也可直接拖入输入框" : "先连接知识库"}
+                  onClick={() => (api ? fileInput.current?.click() : onConnect())}
+                >
+                  {uploading ? <LoaderCircle className="spin" size={16} /> : <Plus size={16} />}
+                </button>
+                <span>
+                  <span className="desktop-only">
+                    Enter 发送 · Shift + Enter 换行
+                  </span>
+                  <span className="char-count">{question.length}/2000</span>
                 </span>
-                <span className="char-count">{question.length}/2000</span>
-              </span>
+              </div>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
+                multiple
+                hidden
+                aria-label="选择论文文件"
+                onChange={(e) => {
+                  void upload(Array.from(e.target.files ?? []));
+                  e.target.value = "";
+                }}
+              />
               <button
                 className="send-button"
                 disabled={busy || !question.trim()}

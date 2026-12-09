@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   font-family:
     Inter,
     -apple-system,
@@ -319,43 +319,6 @@ button {
 }
 .refresh-button {
   margin-left: auto;
-}
-.upload-drop {
-  border: 1px dashed #c9c4ee;
-  border-radius: var(--radius-xl);
-  background: linear-gradient(120deg, #f6f4ff, #fbfaff);
-  transition: all 0.2s;
-}
-.upload-drop.dragging {
-  background: #e8e3ff;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px #5548d915;
-}
-.upload-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  padding: 20px 8px 16px;
-  gap: 7px;
-  color: #7166d8;
-}
-.upload-button strong {
-  font-size: 13px;
-  color: #5348c3;
-}
-.upload-button span {
-  font-size: 11px;
-  color: #8e8aab;
-}
-.upload-button small {
-  font-size: 10px;
-  color: #a7a3bb;
-  margin-top: 1px;
-}
-.upload-button:hover:not(:disabled) {
-  background: #ede9ff88;
-  border-radius: var(--radius-xl);
 }
 .library-search {
   display: flex;
@@ -842,10 +805,46 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
 }
-.composer-bottom > span {
+.composer-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+/* 上传入口收进输入框：一个圆形加号，点开选文件，也可直接把文件拖到这里 */
+.upload-plus {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px dashed #cfc9ea;
+  border-radius: 50%;
+  background: #f7f5ff;
+  color: #6f63d4;
+  transition: background 0.2s, border-color 0.2s;
+}
+.upload-plus:hover:not(:disabled) {
+  background: #efeaff;
+  border-color: var(--accent);
+}
+.upload-plus:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.composer.dragging {
+  border-color: var(--accent);
+  background: #f8f6ff;
+  box-shadow: 0 0 0 3px #5548d915;
+}
+/* 提示文案挂在 .composer-tools 里，选择器要跟着改，否则会退回继承的大号深色文字 */
+.composer-tools > span {
+  display: inline-flex;
+  align-items: center;
   font-size: var(--fs-caption);
-  color: #b5b9c8;
+  color: #bfc3d0;
 }
 .char-count {
   padding-left: 14px;
