@@ -355,6 +355,7 @@ class DeepSeek:
                 404: "模型或接口不存在，请核对 DEEPSEEK_MODEL 和 DEEPSEEK_BASE_URL",
                 429: "模型平台限流或额度不足，请稍后重试并核对平台记录",
             }.get(exc.response.status_code, "模型平台暂时不可用，请稍后重试")
+            # 只回固定文案：平台响应体可能含密钥片段或内部细节，不透给前端
             raise GenerationError(detail) from exc
         except httpx.HTTPError as exc:
             if not parts:
