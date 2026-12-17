@@ -245,6 +245,12 @@ class DeepSeek:
             raise GenerationError("DEEPSEEK_REASONING_EFFORT 配置无效，请核对模型支持的档位")
         if thinking not in {"auto", "enabled", "disabled"}:
             raise GenerationError("DEEPSEEK_THINKING 只能是 auto、enabled 或 disabled")
+        # reasoning_effort / thinking 是 Ark 的字段；换成 OpenAI 兼容服务时不认识，
+        # 会直接 400。因此只有已知 Ark 模型，或显式声明支持时才发送。
+        send_thinking = known or os.getenv("DEEPSEEK_THINKING_PARAMS", "").strip().lower() in {
+            "openai",
+            "on",
+        }
         if known:
             if image or translation or research or rewrite:
                 effort, thinking = "none", "disabled"
@@ -259,11 +265,20 @@ class DeepSeek:
                     thinking = "disabled" if effort == "none" else "enabled"
                 if effort == "auto":
                     effort = "none" if thinking == "disabled" else "max"
-        if not (image or translation or research or rewrite) or known:
+        if send_thinking and (not (image or translation or research or rewrite) or known):
             if effort != "auto":
                 payload["reasoning_effort"] = effort
             if thinking != "auto":
                 payload["thinking"] = {"type": thinking}
+        extra = os.getenv("DEEPSEEK_EXTRA_BODY", "").strip()
+        if extra:
+            try:
+                parsed = json.loads(extra)
+            except json.JSONDecodeError as exc:
+                raise GenerationError(f"DEEPSEEK_EXTRA_BODY 不是合法 JSON：{exc.msg}") from exc
+            if not isinstance(parsed, dict):
+                raise GenerationError("DEEPSEEK_EXTRA_BODY 必须是 JSON 对象")
+            payload.update(parsed)
         timeout = _positive_env("DEEPSEEK_TIMEOUT_SECONDS", 300)
         deadline = _positive_env("DEEPSEEK_TOTAL_TIMEOUT_SECONDS", 7200)
         if translation or research:

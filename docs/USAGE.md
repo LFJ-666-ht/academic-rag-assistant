@@ -97,6 +97,39 @@ DeepSeek 负责文献问答、论文翻译与配图描述，Seedream 负责图�
 | `SEEDREAM_MODEL` | `doubao-seedream-4-0-20260415` |
 | `SEEDREAM_BASE_URL` | `https://ark.cn-beijing.volces.com/api/v3` |
 
+### 3.1 换用其他 OpenAI 兼容服务
+
+文本模型只要求服务提供 `/chat/completions` 流式接口，改三项即可，代码无需改动：
+
+```dotenv
+DEEPSEEK_BASE_URL=https://ws-xxxxxxxx.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
+DEEPSEEK_MODEL=qwen-plus
+DEEPSEEK_API_KEY=你的新密钥
+DEEPSEEK_MAX_TOKENS=8192
+```
+
+| 服务 | BASE_URL 示例 | 模型名示例 |
+|---|---|---|
+| 阿里云百炼（兼容模式） | `https://<工作空间>.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | `qwen-plus`、`qwen-max` |
+| 硅基流动 | `https://api.siliconflow.cn/v1` | `Qwen/Qwen2.5-72B-Instruct` |
+| 本地 vLLM / Ollama | `http://127.0.0.1:8000/v1` | 部署时指定的模型名 |
+
+换服务商时注意三点：
+
+1. `reasoning_effort` 与 `thinking` 是火山方舟专有字段，程序默认不再发给其他服务商，否则可能直接 400。若目标服务支持 `reasoning_effort`（如 OpenAI o 系列），显式打开 `DEEPSEEK_THINKING_PARAMS=openai`。
+2. 需要传服务商专有参数时用 `DEEPSEEK_EXTRA_BODY` 写 JSON，例如百炼关闭思考：`DEEPSEEK_EXTRA_BODY={"enable_thinking": false}`。
+3. 界面上的「推理档位」只对火山方舟的已知模型生效；换成其他服务商时该选项不改变请求参数，按服务商文档用 `DEEPSEEK_EXTRA_BODY` 控制。
+
+验证是否配通（不发论文内容，只验证地址、密钥、模型名）：
+
+```powershell
+curl.exe -s -X POST "$env:DEEPSEEK_BASE_URL/chat/completions" `
+  -H "Authorization: Bearer $env:DEEPSEEK_API_KEY" -H "Content-Type: application/json" `
+  -d '{\"model\":\"' + $env:DEEPSEEK_MODEL + '\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":16}'
+```
+
+返回含 `choices` 即通；返回 `model not found` 说明模型名与账号不匹配，返回 `404` 多为 BASE_URL 少了 `/v1`。
+
 Seedream 示例使用已完成单次接口验证的型号。使用前需确认模型对当前平台账号及密钥可用，在根目录 `.env` 配置：
 
 ```dotenv

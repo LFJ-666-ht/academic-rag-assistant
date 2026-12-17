@@ -20,6 +20,8 @@ def configure(monkeypatch):
     monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key")
     monkeypatch.setenv("DEEPSEEK_MODEL", MODEL)
     monkeypatch.setenv("DEEPSEEK_BASE_URL", ARK)
+    # 断言的是档位上限本身，不能被本地 .env 里的输出预算截断
+    monkeypatch.setenv("DEEPSEEK_MAX_TOKENS", "393216")
 
 
 def test_pick_depth_rules():
