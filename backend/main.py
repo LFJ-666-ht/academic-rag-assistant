@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.security import APIKeyHeader
@@ -276,16 +276,27 @@ def create_app(kb=None, generator=None, api_tokens=None, image_generator=None, t
         )
 
     @app.get("/api/documents/{document_id}/file")
-    def original(document_id: UUID, owner: Owner):
+    def original(document_id: UUID, owner: Owner, request: Request):
         doc = run(lambda: app.state.kb.document(owner, str(document_id)))
+        path = app.state.kb.pdf_dir / f"{document_id}.pdf"
+        # 原文较大且不常变：允许浏览器缓存并做条件校验。
+        # Starlette 的 FileResponse 只写 ETag、不处理 If-None-Match，
+        # 因此这里自己比对，命中就回 304，省掉整份传输。
+        stat = path.stat()
+        etag = f'W/"{int(stat.st_mtime)}-{stat.st_size}"'
+        cache_headers = {
+            "Cache-Control": "private, max-age=600, must-revalidate",
+            "ETag": etag,
+        }
+        if (request.headers.get("if-none-match") or "").strip() == etag:
+            return Response(status_code=304, headers=cache_headers)
         return FileResponse(
-            app.state.kb.pdf_dir / f"{document_id}.pdf",
+            path,
             media_type="application/pdf",
             filename=doc["filename"],
             content_disposition_type="inline",
-            # 原文较大且不常变：允许浏览器缓存并做条件校验，
-            # 避免每次打开都整份下载（轻量服务器带宽是瓶颈）。
-            headers={"Cache-Control": "private, max-age=600, must-revalidate"},
+            headers=cache_headers,
+            stat_result=stat,
         )
 
     @app.post("/api/search")
