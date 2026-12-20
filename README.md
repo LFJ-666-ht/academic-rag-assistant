@@ -1,4 +1,4 @@
-# 研迹 PaperTrail · RAG 学术文献助手
+﻿# 研迹 PaperTrail · RAG 学术文献助手
 
 研迹 PaperTrail 面向学术论文阅读与资料整理，将持续积累的 PDF 文献转化为可检索、可问答、可回溯原文的个人知识库。系统结合混合检索与大语言模型生成答案，通过文件名、PDF 页码和原文片段连接回答与证据，并提供逐篇阅读进度管理、逐页双语翻译与基于论文内容的概念配图功能。围绕文献积累、来源追踪和跨语言阅读，帮助用户持续整理自己的研究资料。
 
@@ -150,7 +150,7 @@ npm run dev
 
 Python 使用 Ruff 检查导入、未使用符号与基础错误，并统一格式（规则集 `E4/E7/E9/F/I`，行宽 100）；TypeScript 启用 `strict`，不使用 `any` 与 `@ts-ignore`。测试使用临时存储和模拟模型，不调用真实收费模型。真实论文质量评测模板与执行方法见 [RAG 质量评测](docs/EVALUATION.md)。具体命令见 [代码规范与质量检查](docs/DEVELOPMENT.md#代码规范与质量检查)，执行记录与边界见 [测试与验证](docs/VALIDATION.md)。
 
-当前状态：后端 186 项、前端 38 项自动化测试通过；Ruff 检查与格式检查通过；`vite build` 通过。前端按功能拆分懒加载块（PDF 阅读器、翻译、配图、笔记、研究面板），首屏 gzip 约 140 kB。
+当前状态：后端 192 项、前端 38 项自动化测试通过；Ruff 检查与格式检查通过；`vite build` 通过。前端按功能拆分懒加载块（PDF 阅读器、翻译、配图、笔记、研究面板），首屏 gzip 约 140 kB。
 
 GitHub Actions 工作流在 `main` 的推送、拉取请求或手动触发时运行。实际执行状态以仓库 [Actions](https://github.com/LFJ-666-ht/academic-rag-assistant/actions) 记录为准。
 

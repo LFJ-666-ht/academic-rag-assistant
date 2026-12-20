@@ -1,4 +1,4 @@
-# 安装与使用
+﻿# 安装与使用
 
 v0.4.1 · Windows / PowerShell
 
@@ -97,7 +97,7 @@ DeepSeek 负责文献问答、论文翻译与配图描述，Seedream 负责图�
 | `SEEDREAM_MODEL` | `doubao-seedream-4-0-20260415` |
 | `SEEDREAM_BASE_URL` | `https://ark.cn-beijing.volces.com/api/v3` |
 
-### 3.1 换用其他 OpenAI 兼容服务
+### 3.1 换用其他 OpenAI 兼容服务（推荐先看这一节）
 
 文本模型只要求服务提供 `/chat/completions` 流式接口，改三项即可，代码无需改动：
 
@@ -140,9 +140,9 @@ SEEDREAM_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
 
 把第一行的中文占位值完全替换掉。地址只写到 `/api/v3`，不要再追加 `/images/generations`。同名配置已有就改原行，不重复追加。DeepSeek 若也来自同一方舟项目且密钥有两个模型权限，可以两处填写同一密钥；来自不同平台时各填各的密钥和地址。
 
-### 3.1 DeepSeek V4.1 Flash 261017 长回答配置
+### 3.2 火山方舟专用预设（可选）
 
-以下展示项目对方舟 `deepseek-v4-1-flash-261017` 的配置预设；适用性取决于实际平台和账号。保留已有 API 密钥，在根目录 `.env` 修改同名项：
+本节只适用于火山方舟（`ark.cn-beijing.volces.com`）。用百炼、硅基流动等其他服务时请忽略，按 3.1 配置即可——那些预设不会被应用。以下为方舟专用参数说明，适用性取决于实际平台和账号：
 
 ```dotenv
 DEEPSEEK_MODEL=deepseek-v4-1-flash-261017
