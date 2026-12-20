@@ -1,4 +1,4 @@
-﻿import type { Answer, ChatEvent, Depth, ImageConfig, ImageDraft, ImageJob, ImageSubmission, Paper, Question } from "./types.ts";
+import type { Answer, ChatEvent, Depth, ImageConfig, ImageDraft, ImageJob, ImageSubmission, Paper, Question } from "./types.ts";
 import type { TranslationConfig, TranslationDetail, TranslationJob, TranslationSubmission } from "./types.ts";
 import type { ReadingProgress, ReadingUpdate } from "./types.ts";
 

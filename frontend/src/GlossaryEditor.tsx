@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RagApi } from './api';
 import { ResearchApi, parseGlossary } from './research';
 import type { Glossary } from './research';

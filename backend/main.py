@@ -1,4 +1,4 @@
-﻿"""Authenticated document, chat and image APIs; start with python run_backend.py."""
+"""Authenticated document, chat and image APIs; start with python run_backend.py."""
 
 import json
 import logging

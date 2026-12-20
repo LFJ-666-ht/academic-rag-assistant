@@ -1,4 +1,4 @@
-﻿import { expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 
 const TOKEN = "e2e-test-token-0123456789";

@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Check, Download, ImagePlus, LoaderCircle, RefreshCw, Sparkles, X } from "lucide-react";
 import { ApiError, makeQuestion, RagApi } from "./api";
 import { requestId } from "./ids";

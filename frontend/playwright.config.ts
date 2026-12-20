@@ -1,4 +1,4 @@
-﻿import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 /**
  * E2E 只覆盖浏览器层的关键链路（连接、渲染、懒加载面板），

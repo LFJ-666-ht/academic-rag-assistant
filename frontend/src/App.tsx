@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowRight, BookOpen, KeyRound, Library, LoaderCircle, LogOut, ShieldCheck, X, ImagePlus, Languages } from "lucide-react";
 import { RagApi } from "./api";

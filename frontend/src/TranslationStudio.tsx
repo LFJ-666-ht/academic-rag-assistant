@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Check, Copy, Download, FileText, Languages, LoaderCircle, Plus, RefreshCw, Square, X } from "lucide-react";
 import { ApiError, RagApi } from "./api";

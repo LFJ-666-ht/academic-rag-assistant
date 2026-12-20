@@ -1,4 +1,4 @@
-﻿# 安装与使用
+# 安装与使用
 
 v0.4.1 · Windows / PowerShell
 
