@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "rag-academic-frontend",
   "version": "0.8.0",
   "private": true,
@@ -11,6 +11,7 @@
     "build": "node scripts/copy-pdf-assets.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5173 --strictPort",
     "lint": "oxlint src tests",
+    "e2e": "playwright test",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "postinstall": "node scripts/copy-pdf-assets.mjs"
   },
@@ -23,6 +24,7 @@
     "remark-gfm": "4.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

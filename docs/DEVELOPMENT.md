@@ -1,4 +1,4 @@
-# 技术架构与实现
+﻿# 技术架构与实现
 
 研迹 PaperTrail 采用 React 客户端与 FastAPI 服务端分离的结构。文献解析、检索、来源校验和数据访问由服务端执行；客户端承担文献选择、流式内容展示、PDF 阅读与进度管理、双语对照与配图交互。
 
@@ -133,6 +133,8 @@ Python 命名采用函数/变量 `snake_case`、类 `PascalCase`、常量 `UPPER
 TypeScript 启用 `strict`；组件和类型使用 `PascalCase`，函数及变量使用 `camelCase`。`npm run build` 先执行 TypeScript 类型检查再打包。新增功能沿用 `api.ts` 请求封装及已有错误类型，不将模型平台密钥写入前端。
 
 前端使用 oxlint 做静态检查（`frontend/.oxlintrc.json`）：开启 correctness / suspicious / perf 三类规则，CI 与本地都跑 `npm run lint`。唯一关闭的规则是 `no-await-in-loop`——上传队列、SSE 读取循环与轮询在业务上必须是顺序的，并行反而会改变行为。之所以选 oxlint 而不是 typescript-eslint：项目使用 TypeScript 7，而 typescript-eslint 8 的 peer 范围是 `<6.1`，装上会造成锁文件冲突。
+
+前端 E2E 用 Playwright（`frontend/e2e/smoke.spec.ts`）：`npm run e2e` 会在 4173 端口启动 `vite preview`，接口由 `page.route` 拦截，因此不需要后端与模型。本地使用系统 Edge，CI 使用 Playwright 自带 Chromium。地址栏状态（`?doc=&page=&conv=`）由 `src/urlState.ts` 维护，打开论文与会话时写入，首次进入按参数恢复。
 
 项目根目录执行 Python 检查：
 

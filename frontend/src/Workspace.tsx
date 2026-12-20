@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+﻿import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowRight,
@@ -34,6 +34,8 @@ import EvidencePanel from "./EvidencePanel";
 import AnswerText from "./AnswerText";
 import ErrorBoundary from "./ErrorBoundary";
 import PanelSkeleton from "./PanelSkeleton";
+import { applyUrlState, mergeUrlState, parseUrlState } from "./urlState";
+import type { UrlState } from "./urlState";
 import ElapsedSeconds from "./ElapsedSeconds";
 import Modal from "./Modal";
 import PaperCard from "./PaperCard";
@@ -135,6 +137,28 @@ export function Workspace({
   const end = useRef<HTMLDivElement>(null);
   const textInput = useRef<HTMLTextAreaElement>(null);
   const alive = useRef(true);
+  // 地址栏里的 doc/conv 只用于首次恢复与后续同步，不参与渲染
+  const urlState = useRef<UrlState>(parseUrlState(window.location.search));
+  const urlRestored = useRef(false);
+
+  // 首次拿到文献列表后，按地址栏恢复 PDF 或会话；之后只写不读，避免和用户操作打架
+  useEffect(() => {
+    if (urlRestored.current || !api || !papers.length) return;
+    urlRestored.current = true;
+    const state = urlState.current;
+    if (state.doc) {
+      const paper = papers.find((p) => p.document_id === state.doc);
+      if (paper) {
+        setPdfTarget({
+          id: paper.document_id,
+          filename: paper.filename,
+          page: state.page ?? (readingOf(paper).last_page || 1),
+        });
+      }
+    }
+    if (state.conv) void loadConversation(state.conv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在首次恢复时执行一次
+  }, [api, papers.length]);
   const busy = asking || recovering || uploading || deleting;
   const view = turns.find((t) => t.id === activeTurn)?.answer;
   const shownPapers = filterReading(papers, search, readingFilter);
@@ -383,9 +407,13 @@ export function Workspace({
     setActiveEvidence(null);
     setRecovering(Boolean(saved.turns?.some(t => t.status === "running")));
   }
+  function syncUrl(patch: Partial<UrlState>) {
+    urlState.current = mergeUrlState(urlState.current, patch);
+    applyUrlState(urlState.current);
+  }
   async function loadConversation(id: string) {
     if (!api) return;
-    try { restoreConversation(await new ResearchApi(api).conversation(id)); setHistoryOpen(false); }
+    try { restoreConversation(await new ResearchApi(api).conversation(id)); setHistoryOpen(false); syncUrl({ conv: id }); }
     catch (e) { report(e); }
   }
   useEffect(() => {
@@ -400,7 +428,7 @@ export function Workspace({
     timer = setTimeout(poll, 1000);
     return () => { stopped = true; clearTimeout(timer); };
   }, [recovering, conversation?.id, api]);
-  function newConversation() { setConversation(null); setTurns([]); setActiveTurn(""); setActiveEvidence(null); setQuestion(""); setRecovering(false); }
+  function newConversation() { setConversation(null); setTurns([]); setActiveTurn(""); setActiveEvidence(null); setQuestion(""); setRecovering(false); syncUrl({ conv: null }); }
   function showCitation(turnId: string, evidence: Evidence) {
     setActiveTurn(turnId);
     setActiveEvidence(evidence.id);
@@ -412,12 +440,14 @@ export function Workspace({
       0,
     );
   }
-  function openPdf(e: Evidence | Paper) {
-    setPdfTarget({
+  function openPdf(e: Evidence | Paper, page?: number) {
+    const target = {
       id: e.document_id,
       filename: e.filename,
-      page: "page" in e ? e.page : readingOf(e).last_page || 1,
-    });
+      page: page ?? ("page" in e ? e.page : readingOf(e).last_page || 1),
+    };
+    setPdfTarget(target);
+    syncUrl({ doc: target.id, page: target.page });
   }
   async function copyAnswer(id: string, answer: Answer) {
     const refs = answer.citations
@@ -1029,7 +1059,7 @@ export function Workspace({
             key={`${pdfTarget.id}:${pdfTarget.page}`}
             api={api}
             target={pdfTarget}
-            onClose={() => setPdfTarget(null)}
+            onClose={() => { setPdfTarget(null); syncUrl({ doc: null, page: null }); }}
             onUnauthorized={onUnauthorized}
             onNotebook={page => { setNotebook({ initial: { ...pdfTarget, page } }); setPdfTarget(null); }}
             onReadingSaved={(reading) => readingSaved(pdfTarget.id, reading)}

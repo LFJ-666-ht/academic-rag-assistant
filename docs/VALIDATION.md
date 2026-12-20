@@ -23,6 +23,7 @@
 | 2026-12-09 | v0.8.0 后端回归（含安全标记、推理档位、检索消融） | 186 项通过 | Python 3.11.6；真实 PDF/SQLite/Qdrant，模拟模型；无收费调用 |
 | 2026-12-09 | v0.8.0 前端回归与构建 | 38 项通过，TypeScript 与 Vite 构建通过 | Node.js 24、Vite 8；懒加载分包后首屏 gzip 约 140 kB |
 | 2026-12-09 | Python 规范检查 | Ruff 检查与格式检查通过 | Ruff 0.17.x，48 个文件已格式化 |
+| 2026-12-20 | 前端 E2E 冒烟 | Playwright 4 项通过 | 本机 Edge（channel msedge）；接口全部由 route 拦截，不依赖后端与模型；覆盖欢迎页、令牌校验、连接后渲染、翻译面板懒加载、`?doc=` 直达 |
 | 2026-12-20 | 前端静态检查接入 | oxlint 0 error / 0 warning | 134 条规则，correctness + suspicious + perf；`no-await-in-loop` 因顺序上传与 SSE 读取而关闭 |
 | 2026-12-20 | 服务商切换回归（OpenAI 兼容） | 192 项通过 | Python 3.11.6；新增 6 项：非方舟不发专有字段、EXTRA_BODY 合并与校验、方舟行为不变 |
 

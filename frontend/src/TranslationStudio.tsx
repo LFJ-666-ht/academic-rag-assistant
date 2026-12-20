@@ -89,8 +89,8 @@ export default function TranslationStudio({ api: sessionApi, initialDocumentId =
       try {
         const result = await api.translations();
         if (stopped) return;
-        setJobs(result.translations);
-        const recovered = result.translations.find((job) => job.request_id === attempt.current?.request_id);
+        setJobs(result.translations ?? []);
+        const recovered = (result.translations ?? []).find((job) => job.request_id === attempt.current?.request_id);
         if (recovered) {
           attempt.current = null;
           sessionApi.pendingTranslationSubmission = null;
