@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowRight,
@@ -26,7 +26,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ImagePlus,
-  Languages,
 } from "lucide-react";
 import { ApiError, emptyPages, makeQuestion } from "./api";
 import type { Answer, Depth, Evidence, Paper, Turn, ReadingProgress, ReadingStatus } from "./types";
@@ -37,7 +36,7 @@ import ErrorBoundary from "./ErrorBoundary";
 import PanelSkeleton from "./PanelSkeleton";
 import ElapsedSeconds from "./ElapsedSeconds";
 import Modal from "./Modal";
-import ReadingCard from "./ReadingCard";
+import PaperCard from "./PaperCard";
 import { filterReading, readingLabels, readingOf } from "./reading";
 
 import { messageOf } from "./workspace-shared";
@@ -280,8 +279,8 @@ export function Workspace({
       if (alive.current) setDeleting(false);
     }
   }
-  async function ask(e: FormEvent) {
-    e.preventDefault();
+  async function ask(event: FormEvent) {
+    event.preventDefault();
     if (!api) {
       onConnect();
       return;
@@ -339,12 +338,12 @@ export function Workspace({
         currentConversation = await new ResearchApi(api).newConversation(requestId(), scopeIds);
         if (alive.current) setConversation(currentConversation);
       }
-      const answer = await api.chatStream(body, (event) => {
+      const answer = await api.chatStream(body, (streamEvent) => {
         if (!alive.current) return;
-        if (event.type === "progress") {
-          setTurns((old) => old.map((t) => t.id === id ? { ...t, progress: event.message } : t));
-        } else if (event.type === "delta") {
-          preview += event.text;
+        if (streamEvent.type === "progress") {
+          setTurns((old) => old.map((t) => t.id === id ? { ...t, progress: streamEvent.message } : t));
+        } else if (streamEvent.type === "delta") {
+          preview += streamEvent.text;
           schedulePreview();
         }
       }, 360000, { id: currentConversation.id, requestId: id });
@@ -577,65 +576,33 @@ export function Workspace({
         </div>
         <div className="paper-list">
           {shownPapers.map((p) => (
-            <article
-              className={`paper ${scope === "selected" && selected.includes(p.document_id) ? "paper-selected" : ""}`}
+            <PaperCard
               key={p.document_id}
-            >
-              <div className="paper-top">
-                {scope === "selected" ? (
-                  <input
-                    type="checkbox"
-                    aria-label={`选择 ${p.filename}`}
-                    checked={selected.includes(p.document_id)}
-                    disabled={busy}
-                    onChange={(e) =>
-                      setSelected((s) =>
-                        e.target.checked
-                          ? [...s, p.document_id]
-                          : s.filter((id) => id !== p.document_id),
-                      )
-                    }
-                  />
-                ) : (
-                  <div className="pdf-icon">
-                    <FileText size={17} />
-                  </div>
-                )}
-                <button
-                  className="paper-name"
-                  title={p.filename}
-                  onClick={() => openPdf(p)}
-                >
-                  {p.filename.replace(/\.pdf$/i, "")}
-                </button>
-              </div>
-              <div className="paper-meta">
-                <span>{p.pages} 页</span>
-                <span>·</span>
-                <span>{p.chunk_count} 个片段</span>
-                <button className="text-button paper-translate" aria-label={`笔记 ${p.filename}`} onClick={() => setNotebook({ initial: { id: p.document_id, filename: p.filename, page: readingOf(p).last_page || 1 } })}>笔记</button>
-                {onTranslate && <button className="text-button paper-translate" aria-label={`翻译 ${p.filename}`}
-                  onClick={() => onTranslate(p.document_id, 1)}><Languages size={13} />翻译</button>}
-                <button
-                  className="icon-button delete-paper"
-                  aria-label={`删除 ${p.filename}`}
-                  disabled={busy}
-                  onClick={() => setRemoveTarget(p)}
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-              {api && <ReadingCard api={api} paper={p} onChange={(reading) => readingSaved(p.document_id, reading)}
-                onRead={() => openPdf(p)} onUnauthorized={onUnauthorized} />}
-              {emptyPages(p).length > 0 && (
-                <div
-                  className="ocr-note"
-                  title={`第 ${emptyPages(p).join("、")} 页尚未进行 OCR`}
-                >
-                  {emptyPages(p).length} 页无文本，尚未 OCR
-                </div>
-              )}
-            </article>
+              paper={p}
+              selectable={scope === "selected"}
+              selected={selected.includes(p.document_id)}
+              busy={busy}
+              api={api}
+              onSelect={(checked) =>
+                setSelected((s) =>
+                  checked ? [...s, p.document_id] : s.filter((id) => id !== p.document_id),
+                )
+              }
+              onOpen={() => openPdf(p)}
+              onNote={() =>
+                setNotebook({
+                  initial: {
+                    id: p.document_id,
+                    filename: p.filename,
+                    page: readingOf(p).last_page || 1,
+                  },
+                })
+              }
+              onTranslate={onTranslate}
+              onRemove={() => setRemoveTarget(p)}
+              onReadingChange={(reading) => readingSaved(p.document_id, reading)}
+              onUnauthorized={onUnauthorized}
+            />
           ))}
           {!shownPapers.length && (
             <div className="library-empty">

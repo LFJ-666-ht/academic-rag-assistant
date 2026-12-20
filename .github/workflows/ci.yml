@@ -1,4 +1,4 @@
-name: Code checks
+﻿name: Code checks
 
 on:
   push:
@@ -47,5 +47,6 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm test
       - run: npm run build

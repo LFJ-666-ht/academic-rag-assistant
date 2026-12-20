@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { RagApi } from './api';
 import type { Paper } from './types';
@@ -25,8 +25,8 @@ export default function NotesPanel({ api: session, papers, initial, onClose, onO
   useEffect(() => { setSource(''); }, [did, page]);
   function reset() { setEditing(null); setText(''); setQuote(''); setTags(''); setKind('note'); id.current = requestId(); }
   function leave() { if (!dirty || window.confirm('放弃未保存的笔记内容？')) onClose(); }
-  async function save(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setError('');
+  async function save(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError('');
     try {
       await client.saveNote({ id: editing?.id ?? id.current, document_id: did, page, kind, text, quote, tags: tags.split(/[,，]/).map(t => t.trim()).filter(Boolean), revision: editing?.revision ?? 0 });
       if (alive.current) { reset(); setNotice('已保存到阅读笔记'); await load(); }

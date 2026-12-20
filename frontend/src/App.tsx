@@ -39,8 +39,8 @@ export default function App() {
   const [translation, setTranslation] = useState<{ documentId?: string; page?: number } | null>(null);
   const candidate = useRef<RagApi | null>(null);
   useEffect(() => () => candidate.current?.dispose(), []);
-  async function connect(e: FormEvent) {
-    e.preventDefault();
+  async function connect(event: FormEvent) {
+    event.preventDefault();
     if (token.trim().length < 16) {
       setError("请输入 .env 中至少 16 位的项目访问令牌。");
       return;

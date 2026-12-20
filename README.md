@@ -148,7 +148,7 @@ npm run dev
 
 ## 代码质量与复现
 
-Python 使用 Ruff 检查导入、未使用符号与基础错误，并统一格式（规则集 `E4/E7/E9/F/I`，行宽 100）；TypeScript 启用 `strict`，不使用 `any` 与 `@ts-ignore`。测试使用临时存储和模拟模型，不调用真实收费模型。真实论文质量评测模板与执行方法见 [RAG 质量评测](docs/EVALUATION.md)。具体命令见 [代码规范与质量检查](docs/DEVELOPMENT.md#代码规范与质量检查)，执行记录与边界见 [测试与验证](docs/VALIDATION.md)。
+Python 使用 Ruff 检查导入、未使用符号与基础错误，并统一格式（规则集 `E4/E7/E9/F/I`，行宽 100）；TypeScript 启用 `strict`，不使用 `any` 与 `@ts-ignore`；前端用 oxlint 做静态检查（correctness / suspicious / perf），CI 中与类型检查、测试一起跑。测试使用临时存储和模拟模型，不调用真实收费模型。真实论文质量评测模板与执行方法见 [RAG 质量评测](docs/EVALUATION.md)。具体命令见 [代码规范与质量检查](docs/DEVELOPMENT.md#代码规范与质量检查)，执行记录与边界见 [测试与验证](docs/VALIDATION.md)。
 
 当前状态：后端 192 项、前端 38 项自动化测试通过；Ruff 检查与格式检查通过；`vite build` 通过。前端按功能拆分懒加载块（PDF 阅读器、翻译、配图、笔记、研究面板），首屏 gzip 约 140 kB。
 
