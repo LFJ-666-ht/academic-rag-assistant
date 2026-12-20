@@ -1,4 +1,4 @@
-.env
+﻿.env
 .env.*
 !.env.example
 data/
@@ -48,3 +48,7 @@ model_cache/
 .ssh/
 verify-tmp/
 jieba.cache
+
+# Playwright 产物
+/frontend/test-results/
+/frontend/playwright-report/
