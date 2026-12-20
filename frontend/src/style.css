@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   font-family:
     Inter,
     -apple-system,
@@ -1550,12 +1550,20 @@ button {
   align-items: center;
   justify-content: center;
   gap: 10px;
+  text-align: left;
+  line-height: 1.6;
   background: #fff;
   color: #8d7bbc;
   font-size: 13px;
   padding: 17px;
   border-radius: 10px;
   z-index: 2;
+}
+.pdf-loading small {
+  display: block;
+  font-size: var(--fs-caption);
+  color: #a8a2bd;
+  margin-top: 2px;
 }
 .pdf-stage > .pdf-loading {
   position: sticky;

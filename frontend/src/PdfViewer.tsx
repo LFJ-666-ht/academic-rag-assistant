@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -111,7 +111,7 @@ export default function PdfViewer({
     setPage(target.page);
     setPageInput(String(target.page));
     api
-      .pdf(target.id)
+      .pdfBlob(target.id)
       .then(async (blob) => {
         if (!alive) return;
         objectUrl = URL.createObjectURL(blob);
@@ -313,7 +313,10 @@ export default function PdfViewer({
           {busy && (
             <div role="status" className="pdf-loading">
               <LoaderCircle className="spin" size={20} />
-              正在读取原文…
+              <span>
+                正在读取原文…
+                <small>首次打开需下载原文，之后从本地缓存读取</small>
+              </span>
             </div>
           )}
           {error && (

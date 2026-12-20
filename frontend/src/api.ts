@@ -1,4 +1,4 @@
-import type { Answer, ChatEvent, Depth, ImageConfig, ImageDraft, ImageJob, ImageSubmission, Paper, Question } from "./types.ts";
+﻿import type { Answer, ChatEvent, Depth, ImageConfig, ImageDraft, ImageJob, ImageSubmission, Paper, Question } from "./types.ts";
 import type { TranslationConfig, TranslationDetail, TranslationJob, TranslationSubmission } from "./types.ts";
 import type { ReadingProgress, ReadingUpdate } from "./types.ts";
 
@@ -54,6 +54,7 @@ export class RagApi {
     init: RequestInit = {},
     timeout = 20000,
     blob = false,
+    cache: RequestCache = "no-store",
   ): Promise<T> {
     if (this.disposed) throw new ApiError("连接已关闭。");
     const controller = new AbortController();
@@ -70,7 +71,7 @@ export class RagApi {
         ...init,
         headers,
         signal: controller.signal,
-        cache: "no-store",
+        cache,
       });
       if (!response.ok) {
         let body: unknown;
@@ -211,13 +212,38 @@ export class RagApi {
       this.controllers.delete(controller);
     }
   }
+  private pdfCache = new Map<string, Blob>();
+
   pdf(id: string) {
     return this.request<Blob>(
       `/api/documents/${encodeURIComponent(id)}/file`,
       {},
       120000,
       true,
+      // 允许走浏览器缓存：再次打开同一篇时命中 ETag，不再整份下载
+      "default",
     );
+  }
+
+  /**
+   * 原文按文档缓存在内存里（最近 3 篇）。服务器带宽有限，重复下载大 PDF
+   * 是“每次打开都慢”的主因；命中缓存后不再发请求。
+   * 缓存 Blob 而不是 Uint8Array：pdf.js 会转移 TypedArray 的所有权。
+   */
+  async pdfBlob(id: string): Promise<Blob> {
+    const hit = this.pdfCache.get(id);
+    if (hit) {
+      this.pdfCache.delete(id);
+      this.pdfCache.set(id, hit);
+      return hit;
+    }
+    const blob = await this.pdf(id);
+    this.pdfCache.set(id, blob);
+    if (this.pdfCache.size > 3) {
+      const oldest = this.pdfCache.keys().next().value;
+      if (oldest) this.pdfCache.delete(oldest);
+    }
+    return blob;
   }
   imageConfig() {
     return this.request<ImageConfig>("/api/images/config");

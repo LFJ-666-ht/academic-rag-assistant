@@ -1,4 +1,4 @@
-"""Authenticated document, chat and image APIs; start with python run_backend.py."""
+﻿"""Authenticated document, chat and image APIs; start with python run_backend.py."""
 
 import json
 import logging
@@ -283,6 +283,9 @@ def create_app(kb=None, generator=None, api_tokens=None, image_generator=None, t
             media_type="application/pdf",
             filename=doc["filename"],
             content_disposition_type="inline",
+            # 原文较大且不常变：允许浏览器缓存并做条件校验，
+            # 避免每次打开都整份下载（轻量服务器带宽是瓶颈）。
+            headers={"Cache-Control": "private, max-age=600, must-revalidate"},
         )
 
     @app.post("/api/search")
